@@ -31,6 +31,8 @@ import {
   SubscriptionPlanViewPage,
   SubscriptionCouponPage,
   GrowthCoinsPage,
+  ErpShopsPage,
+  ErpPlansPage,
   AdminUsersPage,
   UserDirectoryPage,
   EmployeePage,
@@ -357,6 +359,16 @@ const ADMIN_META = [
     match: '/admin/growth-coins',
     title: 'Growth Coins',
     subtitle: 'Manage referral coin rules, wallets, referrals and ledger audit.',
+  },
+  {
+    match: '/admin/erp/shops',
+    title: 'ERP Shops',
+    subtitle: 'Deal360 ERP shops: plan, trial, add-ons and block.',
+  },
+  {
+    match: '/admin/erp/plans',
+    title: 'ERP Plans',
+    subtitle: 'Deal360 ERP plan table: price, features and limits.',
   },
   {
     match: '/admin/subscription/assignments',
@@ -974,6 +986,8 @@ function AppRoutes() {
               { path: '/admin/subscription/addon-pricing', label: 'Addon Pricing', icon: ICONS.subPlans, tone: NAV_TONES.subAssignments },
               { path: '/admin/subscription/coupons', label: 'Coupons', icon: ICONS.subAssignments, tone: NAV_TONES.subAssignments },
               { path: '/admin/growth-coins', label: 'Growth Coins', icon: ICONS.revenue, tone: NAV_TONES.subAssignments },
+              { path: '/admin/erp/shops', label: 'ERP Shops', icon: ICONS.subAssignments, tone: NAV_TONES.subPlans },
+              { path: '/admin/erp/plans', label: 'ERP Plans', icon: ICONS.subPlans, tone: NAV_TONES.subPlans },
             ],
           },
           {
@@ -1795,6 +1809,30 @@ function AppRoutes() {
               fallbackPath={routeFallbackPath}
             >
               <SubscriptionCouponPage token={authToken} />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="erp/shops"
+          element={
+            <PermissionGate
+              isLoading={isPermissionLoading}
+              isAllowed={canAccessPath('/admin/erp/shops') && allowedActionCodes.has('ADMIN_ERP_SHOPS_READ')}
+              fallbackPath={routeFallbackPath}
+            >
+              <ErpShopsPage token={authToken} />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="erp/plans"
+          element={
+            <PermissionGate
+              isLoading={isPermissionLoading}
+              isAllowed={canAccessPath('/admin/erp/plans') && allowedActionCodes.has('ADMIN_ERP_PLANS_READ')}
+              fallbackPath={routeFallbackPath}
+            >
+              <ErpPlansPage token={authToken} />
             </PermissionGate>
           }
         />
