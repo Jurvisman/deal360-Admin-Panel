@@ -865,3 +865,24 @@ export const searchProductsForLink = (token, query) =>
 export const searchServicesForLink = (token, query) =>
   listServices(token, { query, page: 0, size: 10 });
 
+
+// Deal360 ERP (separate product): shops' plans and the ERP plan table — this server passes them to the ERP server
+const erpQuery = (params) => {
+  const q = new URLSearchParams();
+  Object.entries(params || {}).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && String(v).trim() !== '') q.set(k, v);
+  });
+  const s = q.toString();
+  return s ? `?${s}` : '';
+};
+export const getErpFeatures = (token) => request('/admin/erp/features', { token });
+export const getErpPlans = (token) => request('/admin/erp/plans', { token });
+export const updateErpPlan = (token, planId, payload) => request(`/admin/erp/plans/${planId}`, { method: 'PUT', body: payload, token });
+export const getErpShops = (token, params) => request(`/admin/erp/shops${erpQuery(params)}`, { token });
+export const getErpShop = (token, tenantId) => request(`/admin/erp/shops/${tenantId}`, { token });
+export const setErpShopPlan = (token, tenantId, payload) => request(`/admin/erp/shops/${tenantId}/plan`, { method: 'PUT', body: payload, token });
+export const setErpShopTrial = (token, tenantId, payload) => request(`/admin/erp/shops/${tenantId}/trial`, { method: 'PUT', body: payload, token });
+export const setErpShopAddons = (token, tenantId, payload) => request(`/admin/erp/shops/${tenantId}/addons`, { method: 'PUT', body: payload, token });
+export const blockErpShop = (token, tenantId, reason) => request(`/admin/erp/shops/${tenantId}/block`, { method: 'POST', body: { reason }, token });
+export const unblockErpShop = (token, tenantId, reason) => request(`/admin/erp/shops/${tenantId}/unblock`, { method: 'POST', body: { reason }, token });
+export const getErpChanges = (token, params) => request(`/admin/erp/audit${erpQuery(params)}`, { token });
