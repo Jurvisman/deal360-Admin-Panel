@@ -680,6 +680,13 @@ export const updateWaitlistLeadStatus = (token, id, status) =>
 export const updateWaitlistLeadNotes = (token, id, notes) =>
   request(`/admin/support/waitlist/${id}/notes`, { method: 'PATCH', body: { notes }, token });
 
+export const updateWaitlistLeadFollowUp = (token, id, { assignedTo, nextFollowUpAt }) =>
+  request(`/admin/support/waitlist/${id}/follow-up`, {
+    method: 'PATCH',
+    body: { assignedTo: assignedTo || '', nextFollowUpAt: nextFollowUpAt || '' },
+    token,
+  });
+
 export const fetchWaitlistConfig = (token) =>
   request('/admin/support/waitlist/config', { token });
 

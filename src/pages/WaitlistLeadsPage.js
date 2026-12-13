@@ -4,6 +4,7 @@ import {
   fetchWaitlistLeads,
   updateWaitlistLeadStatus,
   updateWaitlistLeadNotes,
+  updateWaitlistLeadFollowUp,
 } from '../services/adminApi';
 
 /* ── Helpers ─────────────────────────────────────────────────── */
@@ -20,6 +21,8 @@ const getStatusPillClass = (status) => {
   const s = String(status || '').trim().toUpperCase();
   if (s === 'ONBOARDED') return 'approved';      // green
   if (s === 'SETUP_IN_PROGRESS') return 'under-review';
+  if (s === 'DEMO_SCHEDULED') return 'under-review';
+  if (s === 'NOT_INTERESTED') return 'rejected';
   if (s === 'CALLED') return 'under-review';     // blue
   if (s === 'PENDING') return 'pending-review';  // yellow
   return 'pending';
@@ -29,6 +32,8 @@ const getStatusLabel = (status) => {
   const s = String(status || '').trim().toUpperCase();
   if (s === 'ONBOARDED') return 'Onboarded';
   if (s === 'SETUP_IN_PROGRESS') return 'Setup In Progress';
+  if (s === 'DEMO_SCHEDULED') return 'Demo Scheduled';
+  if (s === 'NOT_INTERESTED') return 'Not Interested';
   if (s === 'CALLED') return 'Called';
   if (s === 'PENDING') return 'Pending';
   return s;
@@ -39,16 +44,69 @@ const getBusinessTypeLabel = (type) => {
   if (t === 'b2b') return 'Wholesale (B2B)';
   if (t === 'b2c') return 'Retail (B2C)';
   if (t === 'both' || t === 'hybrid') return 'Hybrid (B2B & B2C)';
-  return type;
+  if (!type) return '-';
+  // App partner form sends store types like KIRANA, MEDICAL.
+  return String(type).charAt(0) + String(type).slice(1).toLowerCase();
 };
+
+const INTEREST_LABELS = { ONLINE_STORE: 'Online store', MPOS_BILLING: 'MPOS billing', HOME_DELIVERY: 'Home delivery' };
+const CALL_TIME_LABELS = { MORNING: 'Morning (10–1)', AFTERNOON: 'Afternoon (1–5)', EVENING: 'Evening (5–8)' };
+const formatInterests = (value) =>
+  String(value || '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .map((v) => INTEREST_LABELS[v] || v);
+
+const getSourceLabel = (source) => {
+  const s = String(source || '').toUpperCase();
+  if (s === 'APP_PARTNER') return 'App · Partner form';
+  if (!s) return 'Website';
+  return source;
+};
+
+// Number proved with an SMS code (or a logged-in app user's own number).
+const VerifiedBadge = () => (
+  <span
+    title="Mobile number verified by OTP"
+    style={{ display: 'inline-flex', alignItems: 'center', gap: 3, marginLeft: 6, fontSize: 10.5, fontWeight: 700, color: '#047857', background: '#DCFCE7', padding: '2px 7px', borderRadius: 999, verticalAlign: 'middle' }}
+  >
+    ✓ Verified
+  </span>
+);
+
+const toDateInput = (value) => (value ? String(value).slice(0, 10) : '');
+
+const isOverdue = (value) => {
+  if (!value) return false;
+  const d = new Date(value);
+  return !Number.isNaN(d.getTime()) && d.getTime() < Date.now();
+};
+
+const STATUS_FLOW = [
+  { value: 'PENDING', label: 'New / Pending' },
+  { value: 'CALLED', label: 'Called' },
+  { value: 'DEMO_SCHEDULED', label: 'Demo Scheduled' },
+  { value: 'SETUP_IN_PROGRESS', label: 'Setup In Progress' },
+  { value: 'ONBOARDED', label: 'Onboarded (Live)' },
+  { value: 'NOT_INTERESTED', label: 'Not Interested' },
+];
 
 /* ── Filter Options ─────────────────────────────────────────── */
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All Statuses' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'CALLED', label: 'Called' },
+  { value: 'DEMO_SCHEDULED', label: 'Demo Scheduled' },
   { value: 'SETUP_IN_PROGRESS', label: 'Setup In Progress' },
   { value: 'ONBOARDED', label: 'Onboarded' },
+  { value: 'NOT_INTERESTED', label: 'Not Interested' },
+];
+
+const SOURCE_FILTER_OPTIONS = [
+  { value: '', label: 'All Sources' },
+  { value: 'APP_PARTNER', label: 'App · Partner form' },
+  { value: 'WEBSITE', label: 'Website' },
 ];
 
 const TYPE_FILTER_OPTIONS = [
@@ -70,6 +128,10 @@ function WaitlistLeadsPage({ token }) {
   const [query, setQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [filterType, setFilterType] = useState('');
+  const [filterSource, setFilterSource] = useState('');
+  const [showSourceFilter, setShowSourceFilter] = useState(false);
+  const [followAssigned, setFollowAssigned] = useState('');
+  const [followDate, setFollowDate] = useState('');
   const [showStatusFilter, setShowStatusFilter] = useState(false);
   const [showTypeFilter, setShowTypeFilter] = useState(false);
   const [page, setPage] = useState(0);
@@ -122,6 +184,8 @@ function WaitlistLeadsPage({ token }) {
   const handleOpenDrawer = (lead) => {
     setSelectedLead(lead);
     setLeadNotes(lead.notes || '');
+    setFollowAssigned(lead.assignedTo || '');
+    setFollowDate(toDateInput(lead.nextFollowUpAt));
     setIsDrawerOpen(true);
   };
 
@@ -145,6 +209,26 @@ function WaitlistLeadsPage({ token }) {
     }
   };
 
+  const handleSaveFollowUp = async () => {
+    if (!selectedLead) return;
+    try {
+      const res = await updateWaitlistLeadFollowUp(token, selectedLead.id, {
+        assignedTo: followAssigned.trim(),
+        nextFollowUpAt: followDate,
+      });
+      const updated = res?.data || res;
+      setMessage({ type: 'success', text: 'Follow-up saved.' });
+      setSelectedLead((prev) => ({
+        ...prev,
+        assignedTo: updated?.assignedTo ?? followAssigned.trim(),
+        nextFollowUpAt: updated?.nextFollowUpAt ?? (followDate || null),
+      }));
+      loadData();
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message || 'Failed to save follow-up.' });
+    }
+  };
+
   /* ── Filtering & Pagination ──────────────────────────────────── */
   const filteredLeads = useMemo(() => {
     let result = Array.isArray(leads) ? leads : [];
@@ -159,6 +243,13 @@ function WaitlistLeadsPage({ token }) {
       result = result.filter((l) => String(l.businessType).toLowerCase() === filterType.toLowerCase());
     }
 
+    // Filter by source (app partner form vs website)
+    if (filterSource === 'APP_PARTNER') {
+      result = result.filter((l) => String(l.source).toUpperCase() === 'APP_PARTNER');
+    } else if (filterSource === 'WEBSITE') {
+      result = result.filter((l) => String(l.source).toUpperCase() !== 'APP_PARTNER');
+    }
+
     // Search query
     if (query.trim()) {
       const q = query.trim().toLowerCase();
@@ -168,21 +259,22 @@ function WaitlistLeadsPage({ token }) {
         (l.phone || '').toLowerCase().includes(q) ||
         (l.email || '').toLowerCase().includes(q) ||
         (l.city || '').toLowerCase().includes(q) ||
+        (l.assignedTo || '').toLowerCase().includes(q) ||
         (l.registrationNumber || '').toLowerCase().includes(q)
       );
     }
 
     return result;
-  }, [leads, filterStatus, filterType, query]);
+  }, [leads, filterStatus, filterType, filterSource, query]);
 
   // Reset page on filter changes
   useEffect(() => {
     setPage(0);
-  }, [filterStatus, filterType, query]);
+  }, [filterStatus, filterType, filterSource, query]);
 
   /* ── Status counts ───────────────────────────────────────────── */
   const statusCounts = useMemo(() => {
-    const counts = { PENDING: 0, CALLED: 0, SETUP_IN_PROGRESS: 0, ONBOARDED: 0 };
+    const counts = { PENDING: 0, CALLED: 0, DEMO_SCHEDULED: 0, SETUP_IN_PROGRESS: 0, ONBOARDED: 0, NOT_INTERESTED: 0 };
     (Array.isArray(leads) ? leads : []).forEach((l) => {
       const s = String(l.status || '').trim().toUpperCase();
       if (counts[s] !== undefined) counts[s] += 1;
@@ -195,20 +287,9 @@ function WaitlistLeadsPage({ token }) {
     const actions = [];
     const s = String(lead.status || '').trim().toUpperCase();
 
-    if (s === 'PENDING') {
-      actions.push({ label: 'Mark as Called', onClick: () => handleUpdateStatus(lead.id, 'CALLED') });
-      actions.push({ label: 'Start Setup', onClick: () => handleUpdateStatus(lead.id, 'SETUP_IN_PROGRESS') });
-      actions.push({ label: 'Mark as Onboarded', onClick: () => handleUpdateStatus(lead.id, 'ONBOARDED') });
-    } else if (s === 'CALLED') {
-      actions.push({ label: 'Start Setup', onClick: () => handleUpdateStatus(lead.id, 'SETUP_IN_PROGRESS') });
-      actions.push({ label: 'Mark as Onboarded', onClick: () => handleUpdateStatus(lead.id, 'ONBOARDED') });
-      actions.push({ label: 'Move back to Pending', onClick: () => handleUpdateStatus(lead.id, 'PENDING') });
-    } else if (s === 'SETUP_IN_PROGRESS') {
-      actions.push({ label: 'Mark as Onboarded', onClick: () => handleUpdateStatus(lead.id, 'ONBOARDED') });
-      actions.push({ label: 'Move back to Pending', onClick: () => handleUpdateStatus(lead.id, 'PENDING') });
-    } else if (s === 'ONBOARDED') {
-      actions.push({ label: 'Move back to Pending', onClick: () => handleUpdateStatus(lead.id, 'PENDING') });
-    }
+    STATUS_FLOW.filter((opt) => opt.value !== s).forEach((opt) => {
+      actions.push({ label: `Mark: ${opt.label}`, onClick: () => handleUpdateStatus(lead.id, opt.value) });
+    });
 
     actions.push({ label: 'Open Details', onClick: () => handleOpenDrawer(lead) });
     return actions;
@@ -250,6 +331,7 @@ function WaitlistLeadsPage({ token }) {
           <a href={`tel:${lead.phone}`} className="bdt-phone-link" style={{ display: 'block', fontSize: 13, marginBottom: 2 }}>
             {lead.phone}
           </a>
+          {lead.phoneVerified ? <VerifiedBadge /> : null}
           <span style={{ fontSize: 12, color: 'var(--muted)', wordBreak: 'break-all' }}>{lead.email}</span>
         </div>
       ),
@@ -263,6 +345,34 @@ function WaitlistLeadsPage({ token }) {
       key: 'businessType',
       header: 'Business Type',
       render: (_, lead) => getBusinessTypeLabel(lead.businessType),
+    },
+    {
+      key: 'source',
+      header: 'Source',
+      render: (_, lead) => (
+        <span style={{ fontSize: 11.5, fontWeight: 600, color: String(lead.source).toUpperCase() === 'APP_PARTNER' ? '#047857' : '#475569' }}>
+          {getSourceLabel(lead.source)}
+        </span>
+      ),
+    },
+    {
+      key: 'nextFollowUpAt',
+      header: 'Follow-up',
+      sortable: true,
+      render: (_, lead) => {
+        if (!lead.nextFollowUpAt && !lead.assignedTo) return <span style={{ color: 'var(--muted)' }}>—</span>;
+        const overdue = isOverdue(lead.nextFollowUpAt) && !['ONBOARDED', 'NOT_INTERESTED'].includes(String(lead.status).toUpperCase());
+        return (
+          <div style={{ fontSize: 12, lineHeight: 1.4 }}>
+            {lead.nextFollowUpAt ? (
+              <div style={{ fontWeight: 700, color: overdue ? '#B91C1C' : '#0F172A' }}>
+                {new Date(lead.nextFollowUpAt).toLocaleDateString()}{overdue ? ' · overdue' : ''}
+              </div>
+            ) : null}
+            {lead.assignedTo ? <div style={{ color: 'var(--muted)' }}>{lead.assignedTo}</div> : null}
+          </div>
+        );
+      },
     },
     {
       key: 'selectedPlanName',
@@ -361,7 +471,7 @@ function WaitlistLeadsPage({ token }) {
               <button
                 type="button"
                 className={`gsc-toolbar-btn ${showStatusFilter ? 'active' : ''}`}
-                onClick={() => { setShowStatusFilter((v) => !v); setShowTypeFilter(false); }}
+                onClick={() => { setShowStatusFilter((v) => !v); setShowTypeFilter(false); setShowSourceFilter(false); }}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 15, height: 15 }}>
                   <path d="M4 6h16M4 12h10M4 18h6" />
@@ -390,7 +500,7 @@ function WaitlistLeadsPage({ token }) {
               <button
                 type="button"
                 className={`gsc-toolbar-btn ${showTypeFilter ? 'active' : ''}`}
-                onClick={() => { setShowTypeFilter((v) => !v); setShowStatusFilter(false); }}
+                onClick={() => { setShowTypeFilter((v) => !v); setShowStatusFilter(false); setShowSourceFilter(false); }}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 15, height: 15 }}>
                   <path d="M4 6h16M4 12h10M4 18h6" />
@@ -406,6 +516,35 @@ function WaitlistLeadsPage({ token }) {
                       type="button"
                       className={`bdt-dropdown-option ${filterType === opt.value ? 'selected' : ''}`}
                       onClick={() => { setFilterType(opt.value); setShowTypeFilter(false); }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Source Filter */}
+            <div className="bdt-toolbar-wrap" style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className={`gsc-toolbar-btn ${showSourceFilter ? 'active' : ''}`}
+                onClick={() => { setShowSourceFilter((v) => !v); setShowStatusFilter(false); setShowTypeFilter(false); }}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 15, height: 15 }}>
+                  <path d="M4 6h16M4 12h10M4 18h6" />
+                </svg>
+                Source{filterSource ? `: ${SOURCE_FILTER_OPTIONS.find((o) => o.value === filterSource)?.label}` : ''}
+              </button>
+              {showSourceFilter && (
+                <div className="bdt-dropdown-panel" style={{ zIndex: 100, position: 'absolute', top: '100%', left: 0, marginTop: 4 }}>
+                  <p className="bdt-dropdown-label">Filter by Source</p>
+                  {SOURCE_FILTER_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={`bdt-dropdown-option ${filterSource === opt.value ? 'selected' : ''}`}
+                      onClick={() => { setFilterSource(opt.value); setShowSourceFilter(false); }}
                     >
                       {opt.label}
                     </button>
@@ -446,22 +585,79 @@ function WaitlistLeadsPage({ token }) {
                   </span>
                 </div>
                 
-                {/* Status action shortcuts */}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  {String(selectedLead.status).toUpperCase() === 'PENDING' && (
-                    <>
-                      <button onClick={() => handleUpdateStatus(selectedLead.id, 'CALLED')} className="secondary-btn" style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', borderRadius: 8, cursor: 'pointer' }}>Mark Called</button>
-                      <button onClick={() => handleUpdateStatus(selectedLead.id, 'ONBOARDED')} className="secondary-btn" style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, background: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0', borderRadius: 8, cursor: 'pointer' }}>Mark Onboarded</button>
-                    </>
+                {/* Status: full sales flow */}
+                <select
+                  value={String(selectedLead.status || 'PENDING').toUpperCase()}
+                  onChange={(e) => handleUpdateStatus(selectedLead.id, e.target.value)}
+                  style={{ padding: '8px 12px', fontSize: 13, fontWeight: 600, border: '1px solid #CBD5E1', borderRadius: 8, background: '#fff', color: '#0F172A', cursor: 'pointer' }}
+                >
+                  {STATUS_FLOW.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* What the store asked for (app partner form) */}
+              {(selectedLead.interests || selectedLead.preferredCallTime) && (
+                <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 14, padding: '14px 18px', marginBottom: 16 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+                    🛍️ Store wants
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {formatInterests(selectedLead.interests).map((label) => (
+                      <span key={label} style={{ fontSize: 12, fontWeight: 600, color: '#065F46', background: '#DCFCE7', padding: '4px 10px', borderRadius: 999 }}>{label}</span>
+                    ))}
+                  </div>
+                  {selectedLead.preferredCallTime && (
+                    <div style={{ marginTop: 10, fontSize: 13, color: '#065F46' }}>
+                      📞 Best time to call: <b>{CALL_TIME_LABELS[selectedLead.preferredCallTime] || selectedLead.preferredCallTime}</b>
+                    </div>
                   )}
-                  {String(selectedLead.status).toUpperCase() === 'CALLED' && (
-                    <>
-                      <button onClick={() => handleUpdateStatus(selectedLead.id, 'ONBOARDED')} className="secondary-btn" style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, background: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0', borderRadius: 8, cursor: 'pointer' }}>Mark Onboarded</button>
-                      <button onClick={() => handleUpdateStatus(selectedLead.id, 'PENDING')} className="secondary-btn" style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, background: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', borderRadius: 8, cursor: 'pointer' }}>Reset</button>
-                    </>
-                  )}
-                  {String(selectedLead.status).toUpperCase() === 'ONBOARDED' && (
-                    <button onClick={() => handleUpdateStatus(selectedLead.id, 'PENDING')} className="secondary-btn" style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, background: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', borderRadius: 8, cursor: 'pointer' }}>Reset to Pending</button>
+                </div>
+              )}
+
+              {/* Sales follow-up */}
+              <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 14, padding: 18, marginBottom: 24 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>
+                  📅 Follow-up
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <label style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase' }}>
+                    Assigned to
+                    <input
+                      value={followAssigned}
+                      onChange={(e) => setFollowAssigned(e.target.value)}
+                      placeholder="Salesman name"
+                      style={{ display: 'block', width: '100%', marginTop: 4, padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: 8, fontSize: 13, color: '#0F172A', textTransform: 'none', fontWeight: 500 }}
+                    />
+                  </label>
+                  <label style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase' }}>
+                    Next follow-up
+                    <input
+                      type="date"
+                      value={followDate}
+                      onChange={(e) => setFollowDate(e.target.value)}
+                      style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: 8, fontSize: 13, color: '#0F172A', fontWeight: 500 }}
+                    />
+                  </label>
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                  <button
+                    onClick={handleSaveFollowUp}
+                    className="primary-btn"
+                    style={{ flex: 1, padding: '9px 16px', fontSize: 13, fontWeight: 700, borderRadius: 10, cursor: 'pointer' }}
+                  >
+                    Save Follow-up
+                  </button>
+                  {selectedLead.phone && (
+                    <a
+                      href={`https://wa.me/91${String(selectedLead.phone).replace(/\D/g, '').slice(-10)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ padding: '9px 14px', fontSize: 13, fontWeight: 700, borderRadius: 10, background: '#25D366', color: '#fff', textDecoration: 'none' }}
+                    >
+                      WhatsApp
+                    </a>
                   )}
                 </div>
               </div>
@@ -483,6 +679,7 @@ function WaitlistLeadsPage({ token }) {
                     <span style={{ fontSize: 10, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', display: 'block', marginBottom: 2 }}>Phone Number</span>
                     <a href={`tel:${selectedLead.phone}`} style={{ fontSize: 14, fontWeight: 600, color: '#2563EB', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       📞 {selectedLead.phone || '-'}
+                      {selectedLead.phoneVerified ? <VerifiedBadge /> : null}
                     </a>
                   </div>
 
@@ -525,8 +722,8 @@ function WaitlistLeadsPage({ token }) {
                   </div>
 
                   <div style={{ marginBottom: 14 }}>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', display: 'block', marginBottom: 2 }}>Pricing Source</span>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>{selectedLead.source || 'WEBSITE_WAITLIST'}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', display: 'block', marginBottom: 2 }}>Lead Source</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>{getSourceLabel(selectedLead.source)}</span>
                   </div>
 
                   <div>
