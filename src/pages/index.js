@@ -54,6 +54,7 @@ export { default as ServiceCreatePage } from './ServiceCreatePage';
 export { default as StorefrontManagementPage } from './StorefrontManagementPage';
 export { default as StorefrontWebsiteRequestsPage } from './StorefrontWebsiteRequestsPage';
 export { default as WaitlistLeadsPage } from './WaitlistLeadsPage';
+export { default as Top20LeadsPage } from './Top20LeadsPage';
 export { default as WebsiteCmsPage } from './WebsiteCmsPage';
 export { default as BlogPage } from './BlogPage';
 export { default as LeadManagementPage } from './LeadManagementPage';

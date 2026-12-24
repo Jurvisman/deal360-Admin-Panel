@@ -57,6 +57,7 @@ import {
   StorefrontManagementPage,
   StorefrontWebsiteRequestsPage,
   WaitlistLeadsPage,
+  Top20LeadsPage,
   WebsiteCmsPage,
   BlogPage,
   LeadManagementPage,
@@ -413,6 +414,11 @@ const ADMIN_META = [
   {
     match: '/admin/support/waitlist',
     title: 'Waitlist Leads',
+  },
+  {
+    match: '/admin/top20-leads',
+    title: 'Website Leads',
+    breadcrumbs: ['Support', 'Website Leads'],
   },
   {
     match: '/admin/revenue/subscription',
@@ -1056,6 +1062,7 @@ function AppRoutes() {
               { path: '/admin/support', label: 'Tickets', icon: ICONS.support, tone: NAV_TONES.support },
               { path: '/admin/support/kyc-assistance', label: 'KYC Assistance', icon: ICONS.support, tone: NAV_TONES.support },
               { path: '/admin/support/waitlist', label: 'Waitlist Leads', icon: ICONS.support, tone: NAV_TONES.support },
+              { path: '/admin/top20-leads', label: 'Website Leads', icon: ICONS.support, tone: NAV_TONES.support },
             ],
           },
         ],
@@ -2148,6 +2155,18 @@ function AppRoutes() {
               fallbackPath={routeFallbackPath}
             >
               <WaitlistLeadsPage token={authToken} />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="top20-leads"
+          element={
+            <PermissionGate
+              isLoading={isPermissionLoading}
+              isAllowed={canAccessPath('/admin/top20-leads') && allowedActionCodes.has('ADMIN_TOP20_READ')}
+              fallbackPath={routeFallbackPath}
+            >
+              <Top20LeadsPage token={authToken} canEdit={allowedActionCodes.has('ADMIN_TOP20_UPDATE')} />
             </PermissionGate>
           }
         />
