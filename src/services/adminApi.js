@@ -680,6 +680,32 @@ export const updateWaitlistLeadStatus = (token, id, status) =>
 export const updateWaitlistLeadNotes = (token, id, notes) =>
   request(`/admin/support/waitlist/${id}/notes`, { method: 'PATCH', body: { notes }, token });
 
+export const updateWaitlistLeadFollowUp = (token, id, { assignedTo, nextFollowUpAt }) =>
+  request(`/admin/support/waitlist/${id}/follow-up`, {
+    method: 'PATCH',
+    body: { assignedTo: assignedTo || '', nextFollowUpAt: nextFollowUpAt || '' },
+    token,
+  });
+
+// Website Top 20 contest leads
+export const fetchTop20Leads = (token) => request('/admin/top20/leads', { token });
+
+export const updateTop20Lead = (token, id, changes) =>
+  request(`/admin/top20/leads/${id}`, { method: 'PATCH', body: changes, token });
+
+export const fetchTop20Contest = (token) => request('/admin/top20/contest', { token });
+
+export const announceTop20Winners = (token) => request('/admin/top20/winners', { method: 'POST', token });
+
+export const hideTop20Winners = (token) => request('/admin/top20/winners', { method: 'DELETE', token });
+
+export const fetchTop20VoteCounts = (token) => request('/admin/top20/votes', { token });
+
+export const fetchTop20Votes = (token, leadId) => request(`/admin/top20/leads/${leadId}/votes`, { token });
+
+export const setTop20VoteCounted = (token, voteId, counted) =>
+  request(`/admin/top20/votes/${voteId}`, { method: 'PATCH', body: { counted }, token });
+
 export const fetchWaitlistConfig = (token) =>
   request('/admin/support/waitlist/config', { token });
 
