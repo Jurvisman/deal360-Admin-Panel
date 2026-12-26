@@ -102,6 +102,7 @@ export function DataTable({
   emptyDescription = 'There are no matching entries to display at this time.',
   className = '',
   onRowClick = null,
+  renderCard, // the inside of a card on phones, see DataTableCards
   keyExtractor = (row, index) => row?.id ?? row?._id ?? index,
 }) {
   const isPhone = useIsPhone();
@@ -252,6 +253,8 @@ export function DataTable({
         <DataTableCards
           columns={columns}
           rows={displayData}
+          total={total}
+          renderCard={renderCard}
           keyExtractor={keyExtractor}
           onRowClick={onRowClick}
           sortKey={sortKey}

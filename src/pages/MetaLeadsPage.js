@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Banner, DataTable, TableRowActionMenu } from '../components';
 import { fetchMetaLeads, importMetaLeads, updateMetaLead } from '../services/adminApi';
-import { decodeFile, isAdReport, readLeads } from './metaLeadFile';
+import { cleanAnswers, decodeFile, isAdReport, readLeads, shortAnswers } from './metaLeadFile';
 import './Top20Leads.css';
 import './MetaLeads.css';
 
@@ -38,9 +38,28 @@ const dateText = (value) => (value ? new Date(value).toLocaleDateString('en-IN',
 const dateTimeText = (value) => (value ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd, local time
 const isLate = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn < today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
+const isDue = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn <= today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
+const cameToday = (lead) => String(lead.receivedAt || '').slice(0, 10) === today();
 const title = (lead) => lead.name || lead.phone;
+
+// The numbers on top. Each one is also a filter: the list shows exactly the leads that were counted.
+const COUNTS = [
+  { filter: '', label: 'Total leads', test: () => true },
+  { filter: 'TODAY', label: 'Came today', test: cameToday },
+  { filter: 'NEW', label: 'Not called yet', test: (lead) => lead.status === 'NEW' },
+  { filter: 'NO_WHATSAPP', label: 'WhatsApp not opened', test: (lead) => !lead.whatsappAt },
+  { filter: 'DUE', label: 'Follow up now', test: isDue, alert: true },
+  { filter: 'DONE', label: 'Done', test: (lead) => lead.status === 'DONE', percent: true },
+];
+const matches = (lead, filter) => (COUNTS.find((c) => c.filter === filter)?.test(lead) ?? lead.status === filter);
 const fill = (message, lead) => message.replace(/ ?\{name\}/g, lead.name ? ` ${lead.name}` : '').trim();
 const waLink = (lead, message) => `https://wa.me/91${lead.phone}?text=${encodeURIComponent(fill(message, lead))}`;
+
+const PhoneIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M22 16.920v3a2 2 0 0 1-2.180 2 19.790 19.790 0 0 1-8.630-3.070 19.500 19.500 0 0 1-6-6 19.790 19.790 0 0 1-3.070-8.670A2 2 0 0 1 4.110 2h3a2 2 0 0 1 2 1.720c.127.960.361 1.903.7 2.810a2 2 0 0 1-.45 2.110L8.090 9.910a16 16 0 0 0 6 6l1.270-1.270a2 2 0 0 1 2.110-.45c.907.339 1.850.573 2.810.7A2 2 0 0 1 22 16.920Z" />
+  </svg>
+);
 
 const WhatsAppIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -101,7 +120,7 @@ const LeadDrawer = ({ lead, message, canEdit, onSave, onWhatsApp, onClose }) => 
     ['Mobile', lead.phone],
     ['Form', lead.formName],
     ['Ad', lead.adName],
-    ['Answers', lead.answers && <span className="ml-lines">{lead.answers}</span>],
+    ['Answers', cleanAnswers(lead.answers) && <span className="ml-lines">{cleanAnswers(lead.answers)}</span>],
     ['Received', dateTimeText(lead.receivedAt)],
     ['WhatsApp', lead.whatsappAt && `Opened ${dateTimeText(lead.whatsappAt)}`],
   ].filter(([, value]) => value);
@@ -215,7 +234,7 @@ function MetaLeadsPage({ token, canEdit }) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return leads.filter((lead) => (!status || (status === 'LATE' ? isLate(lead) : status === 'NO_WHATSAPP' ? !lead.whatsappAt : lead.status === status))
+    return leads.filter((lead) => matches(lead, status)
       && (!q || [lead.name, lead.phone, lead.formName, lead.adName, lead.answers, lead.assignedTo, lead.notes].some((v) => (v || '').toLowerCase().includes(q))));
   }, [leads, status, query]);
 
@@ -223,7 +242,7 @@ function MetaLeadsPage({ token, canEdit }) {
   const pick = (setter) => (value) => { setter(value); setPage(0); };
 
   const columns = [
-    { key: 'name', header: 'Name', sortable: true, render: (_, lead) => <div className="ml-name"><b>{lead.name || 'No name'}</b><small className="ml-lines">{lead.answers}</small></div> },
+    { key: 'name', header: 'Name', sortable: true, render: (_, lead) => <div className="ml-name"><b>{lead.name || 'No name'}</b><small className="ml-lines">{cleanAnswers(lead.answers)}</small></div> },
     { key: 'phone', header: 'Mobile', render: (_, lead) => <a href={`tel:+91${lead.phone}`} className="bdt-phone-link" onClick={(e) => e.stopPropagation()}>{lead.phone}</a> },
     {
       key: 'whatsappAt',
@@ -269,11 +288,43 @@ function MetaLeadsPage({ token, canEdit }) {
     },
   ];
 
+  // On a phone: who it is, what they answered, and two big buttons to reach them.
+  const leadCard = (lead, actions) => (
+    <div className="ml-card">
+      <div className="ml-card-head">
+        <div>
+          <b>{lead.name || 'No name'}</b>
+          <small><span className={`t20l-chip ${lead.status}`}>{STATUSES[lead.status] || lead.status}</span> {dateTimeText(lead.receivedAt)}</small>
+        </div>
+        {actions}
+      </div>
+      {shortAnswers(lead.answers) && <p>{shortAnswers(lead.answers)}</p>}
+      {lead.nextFollowUpOn && <p className={isLate(lead) ? 't20l-late' : ''}>Follow-up: {dateText(lead.nextFollowUpOn)}{isLate(lead) ? ', late' : ''}{lead.assignedTo ? `, ${lead.assignedTo}` : ''}</p>}
+      <div className="ml-card-reach" onClick={(e) => e.stopPropagation()}>
+        <a href={`tel:+91${lead.phone}`} aria-label={`Call ${title(lead)}`}><PhoneIcon />{lead.phone}</a>
+        <a className="is-wa" href={waLink(lead, message)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${title(lead)}`} onClick={() => onWhatsApp(lead)}><WhatsAppIcon />WhatsApp</a>
+      </div>
+      {lead.whatsappAt && <small className="ml-card-seen">WhatsApp opened {dateTimeText(lead.whatsappAt)}</small>}
+    </div>
+  );
+
   return (
-    <div className="users-page t20l">
+    <div className="users-page t20l ml-page">
       <Banner message={banner} />
+      <div className="ml-counts">
+        {COUNTS.map(({ filter, label, test, alert, percent }) => {
+          const count = leads.filter(test).length;
+          return (
+            <button type="button" key={label} className={alert && count > 0 ? 'is-alert' : ''} aria-pressed={!!filter && status === filter} onClick={() => pick(setStatus)(status === filter ? '' : filter)}>
+              <span>{label}</span>
+              <b>{isLoading ? '-' : count}{percent && count > 0 && <small>{Math.round((count / leads.length) * 100)}%</small>}</b>
+            </button>
+          );
+        })}
+      </div>
       <DataTable
         columns={columns}
+        renderCard={leadCard}
         data={shown}
         isLoading={isLoading}
         search={query}
@@ -292,7 +343,8 @@ function MetaLeadsPage({ token, canEdit }) {
             <option value="">All leads</option>
             <option value="NO_WHATSAPP">WhatsApp not opened yet</option>
             {Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            <option value="LATE">Follow-up is late</option>
+            <option value="DUE">Follow up now (today or late)</option>
+            <option value="TODAY">Came today</option>
           </select>
         )}
         toolbarRight={(
