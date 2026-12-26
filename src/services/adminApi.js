@@ -706,6 +706,14 @@ export const fetchTop20Votes = (token, leadId) => request(`/admin/top20/leads/${
 export const setTop20VoteCounted = (token, voteId, counted) =>
   request(`/admin/top20/votes/${voteId}`, { method: 'PATCH', body: { counted }, token });
 
+// Leads from Facebook and Instagram ads
+export const fetchMetaLeads = (token) => request('/admin/meta-leads', { token });
+
+export const importMetaLeads = (token, rows) => request('/admin/meta-leads/import', { method: 'POST', body: rows, token });
+
+export const updateMetaLead = (token, id, changes) =>
+  request(`/admin/meta-leads/${id}`, { method: 'PATCH', body: changes, token });
+
 export const fetchWaitlistConfig = (token) =>
   request('/admin/support/waitlist/config', { token });
 

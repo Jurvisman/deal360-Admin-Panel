@@ -121,7 +121,7 @@ function AdPricingConfigPage({ token }) {
                   </span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 16 }}>
                   {PRICING_KEYS.filter(pk => pk.category === cat).map(pk => (
                     <div key={pk.key} className="panel card" style={{ padding: 16, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                       <label className="field" style={{ marginBottom: 0 }}>

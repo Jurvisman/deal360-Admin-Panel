@@ -1,0 +1,359 @@
+/*
+ * The shared look of the admin panel: colours, buttons, fields, the phone header and tables on a phone.
+ * Loaded after App.css. New pages use these classes and do not write their own buttons.
+ *
+ * Buttons: .primary-btn (one per screen), .ghost-btn or .secondary-btn (everything else), add .danger to delete or block.
+ * Sizes: normal, and .small for rows and tool bars. Add .full for the whole width.
+ */
+
+.admin-shell-gsc {
+  --gsc-primary: #6345ED;
+  --gsc-primary-dark: #4F35C3;
+  --gsc-primary-soft: #EFEBFF;
+  --gsc-primary-border: rgba(99, 69, 237, 0.35);
+  --d-danger: #DC2626;
+  --d-danger-dark: #B91C1C;
+  --d-radius: 9px;
+}
+
+/* ---------- Buttons ---------- */
+.admin-shell-gsc .primary-btn,
+.admin-shell-gsc .ghost-btn,
+.admin-shell-gsc .secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--d-radius);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.admin-shell-gsc .secondary-btn {
+  border: 1px solid var(--gsc-border-strong);
+  background: #ffffff;
+  color: #374151;
+}
+.admin-shell-gsc .primary-btn:hover:not(:disabled),
+.admin-shell-gsc .gsc-create-btn:hover:not(:disabled) {
+  background: var(--gsc-primary-dark);
+  box-shadow: none;
+  transform: none;
+}
+.admin-shell-gsc .primary-btn,
+.admin-shell-gsc .gsc-create-btn {
+  box-shadow: none;
+}
+.admin-shell-gsc .ghost-btn:hover:not(:disabled),
+.admin-shell-gsc .secondary-btn:hover:not(:disabled) {
+  border-color: var(--gsc-primary-border);
+  background: var(--gsc-primary-soft);
+  color: var(--gsc-primary-dark);
+}
+.admin-shell-gsc .secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.admin-shell-gsc .ghost-btn.small,
+.admin-shell-gsc .secondary-btn.small,
+.admin-shell-gsc .primary-btn.small,
+.admin-shell-gsc .primary-btn.compact {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.admin-shell-gsc .ghost-btn.danger,
+.admin-shell-gsc .secondary-btn.danger {
+  border-color: #FCA5A5;
+  background: #ffffff;
+  color: var(--d-danger-dark);
+}
+.admin-shell-gsc .ghost-btn.danger:hover:not(:disabled),
+.admin-shell-gsc .secondary-btn.danger:hover:not(:disabled) {
+  border-color: var(--d-danger);
+  background: #FEF2F2;
+  color: var(--d-danger-dark);
+}
+.admin-shell-gsc .primary-btn.danger {
+  background: var(--d-danger);
+  border-color: var(--d-danger);
+}
+.admin-shell-gsc .primary-btn.danger:hover:not(:disabled) {
+  background: var(--d-danger-dark);
+}
+.admin-shell-gsc .gsc-create-btn,
+.admin-shell-gsc .gsc-icon-btn {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: var(--d-radius);
+}
+.admin-shell-gsc :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--gsc-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Fields that had no style of their own ---------- */
+.admin-shell-gsc .panel-input,
+.admin-shell-gsc .panel-select {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--gsc-border-strong);
+  border-radius: var(--d-radius);
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 13.5px;
+}
+/* The search icon needs its room, also on pages that style every input. */
+.admin-shell-gsc .datatable-search-input-wrap .datatable-search-input {
+  padding-left: 36px;
+}
+
+/* ---------- Header on tablets and phones: one line ---------- */
+.admin-topbar-title {
+  display: none;
+}
+@media (max-width: 1079px) {
+  .admin-shell-gsc .admin-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    min-height: 54px;
+    padding: 0 12px;
+  }
+  /* These do nothing yet, so on a small screen they only take room. */
+  .admin-shell-gsc .admin-topbar-center,
+  .admin-shell-gsc .admin-quick-action,
+  .admin-shell-gsc .admin-year-chip,
+  .admin-shell-gsc .admin-support-link,
+  .admin-shell-gsc .admin-topbar-actions .admin-icon-btn {
+    display: none;
+  }
+  .admin-shell-gsc .admin-topbar-title {
+    display: block;
+    overflow: hidden;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The title is in the header now. */
+  .admin-shell-gsc .admin-stage-head.is-compact {
+    display: none;
+  }
+}
+
+/* A wide chart or table inside a page must not push the whole page sideways. */
+.admin-shell-gsc :is(.admin-main-shell, .admin-main, .admin-stage, .admin-content),
+.admin-shell-gsc .admin-content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 720px) {
+  .admin-shell-gsc .admin-main {
+    padding: 0 4px;
+  }
+  .admin-shell-gsc .admin-stage {
+    padding: 12px 8px;
+  }
+
+  /* Buttons are as wide as their text. */
+  .admin-shell-gsc .primary-btn:not(.full),
+  .admin-shell-gsc .ghost-btn:not(.full) {
+    width: auto;
+  }
+
+  /* Number cards: two in a row instead of one below the other. */
+  .admin-shell-gsc :is(.stat-grid, .rev-stat-grid, .rev-stat-grid.rev-stat-grid-4, .biz-stat-grid, .audit-stats-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .admin-shell-gsc .stat-card {
+    min-height: 0;
+    padding: 12px;
+  }
+
+  /* There is only one column here, so nothing can take two. */
+  .admin-shell-gsc .dash-wide {
+    grid-column: auto !important;
+  }
+
+  /* Tables */
+  .admin-shell-gsc .datatable-unified-container {
+    overflow: visible;
+  }
+  .admin-shell-gsc .datatable-toolbar-wrapper {
+    padding: 12px;
+    border-radius: 14px 14px 0 0;
+  }
+  .admin-shell-gsc .datatable-toolbar-left:empty {
+    display: none;
+  }
+  .admin-shell-gsc .datatable-search-input-wrap {
+    flex: 1 1 200px;
+    width: auto;
+    min-width: 0;
+  }
+  .admin-shell-gsc .datatable-search-input {
+    height: 40px;
+    font-size: 16px; /* a smaller size makes iPhones zoom in */
+  }
+  .admin-shell-gsc .datatable-pagination-footer {
+    border-radius: 0 0 14px 14px;
+  }
+  .admin-shell-gsc .datatable-page-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ---------- One card for each row (components/DataTableCards.js) ---------- */
+.dt-cards {
+  padding: 0 10px 4px;
+}
+.dt-cards ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dt-cards-top,
+.dt-cards-all,
+.dt-cards-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dt-cards-top {
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 8px 2px;
+  color: #475569;
+  font-size: 13px;
+}
+.dt-cards-sort select,
+.dt-cards-sort button {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #E2E8F0;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+}
+.dt-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+}
+.dt-card.is-clickable {
+  cursor: pointer;
+}
+.dt-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dt-card-title {
+  flex: 1;
+  min-width: 0;
+  color: #0F172A;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.admin-shell-gsc .dt-card-title * {
+  text-align: left !important;
+}
+.admin-shell-gsc .dt-card-title :is(.bdt-name-link, .user-name, .product-name-link) {
+  font-size: 15px;
+  white-space: normal !important;
+}
+.admin-shell-gsc .dt-card .user-cell {
+  align-items: flex-start !important;
+}
+.dt-card-check input {
+  width: 20px;
+  height: 20px;
+}
+.dt-card-actions {
+  flex: none;
+}
+.admin-shell-gsc .dt-card-actions :is(.product-table-action-trigger, .table-action-trigger) {
+  width: 40px;
+  height: 40px;
+  background: #F1F5F9;
+}
+.dt-card dl {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #F1F5F9;
+}
+.dt-card dl > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.dt-card dt {
+  color: #64748B;
+  font-size: 12.5px;
+}
+.dt-card dd {
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dt-card dd > *,
+.dt-card-title > * {
+  max-width: 100%;
+}
+.dt-card .status-pill {
+  display: inline-flex;
+  align-items: center;
+}
+.dt-card-more {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--gsc-primary, #6345ED);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dt-cards-loading {
+  display: grid;
+  gap: 10px;
+  height: auto;
+  padding: 10px;
+}
+.dt-cards-loading .datatable-skeleton-box {
+  height: 96px;
+  border-radius: 12px;
+}
+@media (max-width: 720px) {
+  .admin-shell-gsc .gsc-tabs-row {
+    overflow-x: auto;
+  }
+  .admin-shell-gsc .gsc-tabs-row > * {
+    flex: none;
+    white-space: nowrap;
+  }
+}

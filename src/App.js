@@ -58,6 +58,7 @@ import {
   StorefrontWebsiteRequestsPage,
   WaitlistLeadsPage,
   Top20LeadsPage,
+  MetaLeadsPage,
   WebsiteCmsPage,
   BlogPage,
   LeadManagementPage,
@@ -67,6 +68,7 @@ import { PermissionsContext } from './shared/permissions';
 import './App.css';
 import './styles/AdminShellGsc.css';
 import './styles/DatatableGsc.css';
+import './styles/common.css';
 
 const ICONS = {
   dashboard: (
@@ -421,6 +423,11 @@ const ADMIN_META = [
     breadcrumbs: ['Support', 'Website Leads'],
   },
   {
+    match: '/admin/meta-leads',
+    title: 'Meta Leads',
+    breadcrumbs: ['Support', 'Meta Leads'],
+  },
+  {
     match: '/admin/revenue/subscription',
     title: 'Subscription Revenue',
   },
@@ -483,6 +490,8 @@ const normalizeAdminPath = (value) => {
   if (normalized.startsWith('/admin/users/business/')) {
     return normalized.replace('/admin/users/business', '/admin/businesses');
   }
+  // Whoever can open Website Leads can open Meta Leads.
+  if (normalized === '/admin/meta-leads') return '/admin/top20-leads';
   return normalized;
 };
 
@@ -1063,6 +1072,7 @@ function AppRoutes() {
               { path: '/admin/support/kyc-assistance', label: 'KYC Assistance', icon: ICONS.support, tone: NAV_TONES.support },
               { path: '/admin/support/waitlist', label: 'Waitlist Leads', icon: ICONS.support, tone: NAV_TONES.support },
               { path: '/admin/top20-leads', label: 'Website Leads', icon: ICONS.support, tone: NAV_TONES.support },
+              { path: '/admin/meta-leads', label: 'Meta Leads', icon: ICONS.support, tone: NAV_TONES.support },
             ],
           },
         ],
@@ -2167,6 +2177,18 @@ function AppRoutes() {
               fallbackPath={routeFallbackPath}
             >
               <Top20LeadsPage token={authToken} canEdit={allowedActionCodes.has('ADMIN_TOP20_UPDATE')} />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="meta-leads"
+          element={
+            <PermissionGate
+              isLoading={isPermissionLoading}
+              isAllowed={canAccessPath('/admin/meta-leads') && allowedActionCodes.has('ADMIN_TOP20_READ')}
+              fallbackPath={routeFallbackPath}
+            >
+              <MetaLeadsPage token={authToken} canEdit={allowedActionCodes.has('ADMIN_TOP20_UPDATE')} />
             </PermissionGate>
           }
         />
