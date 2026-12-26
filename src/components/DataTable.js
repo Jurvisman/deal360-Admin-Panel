@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import DataTableCards from './DataTableCards';
+import { useIsPhone } from './useIsPhone';
 
 /* ── Lightweight Inline SVG Icons (Zero external dependency) ─── */
 const SearchIcon = ({ size = 16, className = '' }) => (
@@ -102,6 +104,7 @@ export function DataTable({
   onRowClick = null,
   keyExtractor = (row, index) => row?.id ?? row?._id ?? index,
 }) {
+  const isPhone = useIsPhone();
   // Local sort state
   const [sortKey, setSortKey] = useState(null);
   const [sortOrder, setSortOrder] = useState('asc'); // 'asc' | 'desc'
@@ -240,7 +243,30 @@ export function DataTable({
       )}
 
       {/* ── Table Shell & Horizontal Scroll Wrapper ── */}
-      <div className="datatable-scroll-shell">
+      {isPhone && isLoading && (
+        <div className="dt-cards-loading">
+          {[0, 1, 2].map((n) => <div key={n} className="datatable-skeleton-box" />)}
+        </div>
+      )}
+      {isPhone && !isLoading && displayData.length > 0 && (
+        <DataTableCards
+          columns={columns}
+          rows={displayData}
+          keyExtractor={keyExtractor}
+          onRowClick={onRowClick}
+          sortKey={sortKey}
+          sortOrder={sortOrder}
+          onSort={(key, order) => { setSortKey(key); setSortOrder(order); }}
+        />
+      )}
+      {isPhone && !isLoading && displayData.length === 0 && (
+        <div className="datatable-empty-state" style={{ padding: '36px 16px', textAlign: 'center' }}>
+          <div className="datatable-empty-icon-wrap"><InboxIcon size={32} /></div>
+          <h4 className="datatable-empty-title">{emptyTitle}</h4>
+          <p className="datatable-empty-desc">{emptyDescription}</p>
+        </div>
+      )}
+      {!isPhone && <div className="datatable-scroll-shell">
         <table className="datatable-gsc-table">
           <thead>
             <tr>
@@ -341,7 +367,7 @@ export function DataTable({
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
 
       {/* ── Bottom Pagination Footer ── */}
       <div className="datatable-pagination-footer">

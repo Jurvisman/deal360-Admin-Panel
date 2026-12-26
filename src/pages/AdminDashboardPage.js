@@ -479,7 +479,7 @@ function AdminDashboardPage({ token }) {
         </div>
 
         {/* 2-Column: Left = Tiles & Progress, Right = Recharts Donut */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', alignItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '20px', alignItems: 'center' }}>
           {/* Left Column: 4 Metric Tiles */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
@@ -743,9 +743,10 @@ function AdminDashboardPage({ token }) {
       </div>
 
       {/* ── CHART 3 & FINANCIAL SECTION: Monthly Revenue Growth Area Chart + Account Mix ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '14px' }}>
         {/* Chart 3: Monthly Revenue Smooth Area Chart (Takes 1.5x width if space allows) */}
         <div
+          className="dash-wide"
           style={{
             background: 'var(--panel, #ffffff)',
             border: '1px solid var(--line, #e2e8f0)',

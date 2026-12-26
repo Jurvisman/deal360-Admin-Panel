@@ -13818,8 +13818,8 @@ textarea {
   --gsc-card: #ffffff;
   --gsc-card-soft: #f8f9fa;
   --gsc-primary: #6345ED;
-  --gsc-primary-soft: color-mix(in srgb, #417914 40%, #ffffff);
-  --gsc-primary-border: rgba(65, 121, 20, 0.22);
+  --gsc-primary-soft: #EFEBFF;
+  --gsc-primary-border: rgba(99, 69, 237, 0.22);
   --gsc-text: #30353a;
   --gsc-muted: #6b7280;
   --gsc-border: #e5e7eb;
@@ -14567,9 +14567,9 @@ textarea {
 }
 
 .admin-shell-gsc .primary-btn:hover {
-  background: #35620f;
+  background: #4F35C3;
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(65, 121, 20, 0.3);
+  box-shadow: 0 8px 20px rgba(99, 69, 237, 0.3);
 }
 
 .admin-shell-gsc .primary-btn:disabled,
@@ -14839,11 +14839,11 @@ textarea {
   background: var(--gsc-primary);
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(65, 121, 20, 0.35);
+  box-shadow: 0 4px 12px rgba(99, 69, 237, 0.35);
 }
 
 .admin-shell-gsc .gsc-create-btn:hover {
-  background: #35620f;
+  background: #4F35C3;
   color: #ffffff;
 }
 
@@ -14907,7 +14907,7 @@ textarea {
 .admin-shell-gsc .product-page .user-name {
   font-size: 14px;
   font-weight: 600;
-  color: #417914;
+  color: #6345ED;
 }
 .admin-shell-gsc .product-page .product-row-meta {
   font-size: 11px;
@@ -15415,16 +15415,16 @@ textarea {
   font-size: 1.4rem;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 10px 18px rgba(65, 121, 20, 0.18);
+  box-shadow: 0 10px 18px rgba(99, 69, 237, 0.18);
 }
 .admin-shell-gsc .product-form.gsc-create-form .gsc-uom-plus-btn:hover {
-  background: #35620f;
+  background: #4F35C3;
 }
 .admin-shell-gsc .product-form.gsc-create-form .gsc-product-uom-trigger-label {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  color: #417914;
+  color: #6345ED;
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.1;
@@ -15866,7 +15866,7 @@ textarea {
 }
 
 .admin-shell-gsc .banner.success {
-  border-color: rgba(65, 121, 20, 0.18);
+  border-color: rgba(99, 69, 237, 0.18);
   background: #f8fcf3;
 }
 
@@ -16106,7 +16106,7 @@ textarea {
 }
 
 .admin-shell-gsc .admin-modal-footer .primary-btn:hover {
-  background: #35620f;
+  background: #4F35C3;
 }
 
 .admin-shell-gsc .tag-row,
@@ -16335,7 +16335,7 @@ textarea {
 }
 
 .admin-shell-gsc .category-field-existing-item.is-selected {
-  border-color: #7ba252;
+  border-color: #A996F5;
   background: #f7fbf0;
 }
 
@@ -16350,9 +16350,9 @@ textarea {
 }
 
 .admin-shell-gsc .category-field-mode-toggle .ghost-btn.is-selected {
-  background: #edf7df;
-  border-color: #7ba252;
-  color: #365314;
+  background: #EFEBFF;
+  border-color: #A996F5;
+  color: #4F35C3;
 }
 
 .admin-shell-gsc .category-field-picker-list {
@@ -16378,7 +16378,7 @@ textarea {
 }
 
 .admin-shell-gsc .category-field-picker-item.is-selected {
-  border-color: #7ba252;
+  border-color: #A996F5;
   background: #f7fbf0;
   box-shadow: inset 0 0 0 1px rgba(123, 162, 82, 0.16);
 }
@@ -16559,7 +16559,7 @@ textarea {
   background: var(--gsc-primary);
   color: #fff;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(65, 121, 20, 0.18);
+  box-shadow: 0 8px 20px rgba(99, 69, 237, 0.18);
 }
 
 .admin-shell-gsc .gsc-product-view-menu-trigger svg {
@@ -16618,7 +16618,7 @@ textarea {
 }
 
 .admin-shell-gsc .gsc-product-view-menu-icon.edit {
-  color: #417914;
+  color: #6345ED;
 }
 
 .admin-shell-gsc .gsc-product-view-menu-icon.delete {

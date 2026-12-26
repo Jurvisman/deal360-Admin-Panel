@@ -68,6 +68,7 @@ import { PermissionsContext } from './shared/permissions';
 import './App.css';
 import './styles/AdminShellGsc.css';
 import './styles/DatatableGsc.css';
+import './styles/common.css';
 
 const ICONS = {
   dashboard: (

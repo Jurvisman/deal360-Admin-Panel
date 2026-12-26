@@ -78,6 +78,9 @@ function AdminShell({ navItems, onLogout, pageTitle, pageSubtitle, children }) {
   const stageParts = routeSegments.length
     ? routeSegments.map((segment) => toStageLabel(segment, pageTitle))
     : [pageTitle || 'Dashboard'];
+  // A page without its own title gets the one of the Dashboard: then its address is the better name.
+  const hasOwnTitle = pageTitle && (pageTitle !== 'Dashboard' || routeSegments[0] === 'dashboard');
+  const topbarTitle = hasOwnTitle ? pageTitle : stageParts[stageParts.length - 1];
   const shouldShowBack = routeSegments.length > 1;
   const shouldShowStageNote = Boolean(pageSubtitle) && routeSegments.length > 1;
   const shouldHideStageHead = /^\/admin\/products\/[^/]+\/edit$/i.test(location.pathname);
@@ -238,6 +241,8 @@ function AdminShell({ navItems, onLogout, pageTitle, pageSubtitle, children }) {
               </span>
             </button>
           </div>
+
+          <div className="admin-topbar-title">{topbarTitle}</div>
 
           <div className="admin-topbar-center">
             <label className="admin-search">
