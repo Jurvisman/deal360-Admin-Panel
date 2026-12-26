@@ -1,0 +1,10 @@
+.ml-tools{display:flex;gap:8px;flex-wrap:wrap}
+.ml-tools button{padding:9px 16px;font-size:14px;white-space:nowrap}
+.ml-name{min-width:160px;max-width:280px}
+.ml-name b{color:#0F172A}
+.ml-lines{white-space:pre-line}
+.ml-wa{display:flex;align-items:center;gap:10px;min-width:150px}
+.ml-wa a{width:40px;height:40px;border-radius:10px;background:#DDF5E7;color:#0B7A41;display:grid;place-items:center;flex:none}
+.ml-wa a:hover{background:#C3ECD3}
+.ml-hint{color:#475569;font-size:14px;margin:6px 0 12px}
+.ml-text{width:100%;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:10px;padding:12px;font:inherit;font-size:14.5px;line-height:1.5;color:#0F172A;background:#fff;margin-bottom:14px;resize:vertical}
