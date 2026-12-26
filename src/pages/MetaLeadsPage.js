@@ -5,7 +5,7 @@ import { cleanAnswers, decodeFile, isAdReport, readLeads, shortAnswers } from '.
 import './Top20Leads.css';
 import './MetaLeads.css';
 
-const STATUSES = { NEW: 'New', CALLED: 'Called', FOLLOW_UP: 'Follow up', DONE: 'Done', NOT_INTERESTED: 'Not interested' };
+const STATUSES = { NEW: 'New', WHATSAPP_SENT: 'WhatsApp sent', CALLED: 'Called', FOLLOW_UP: 'Follow up', DONE: 'Done', NOT_INTERESTED: 'Not interested' };
 const REFRESH_MS = 60000;
 const MESSAGE_KEY = 'deal360_meta_lead_message'; // kept in this browser only
 
@@ -46,8 +46,8 @@ const title = (lead) => lead.name || lead.phone;
 const COUNTS = [
   { filter: '', label: 'Total leads', test: () => true },
   { filter: 'TODAY', label: 'Came today', test: cameToday },
-  { filter: 'NEW', label: 'Not called yet', test: (lead) => lead.status === 'NEW' },
-  { filter: 'NO_WHATSAPP', label: 'WhatsApp not opened', test: (lead) => !lead.whatsappAt },
+  { filter: 'NOT_CALLED', label: 'Not called yet', test: (lead) => ['NEW', 'WHATSAPP_SENT'].includes(lead.status) },
+  { filter: 'NO_WHATSAPP', label: 'WhatsApp not opened', test: (lead) => !lead.whatsappAt && lead.status !== 'WHATSAPP_SENT' },
   { filter: 'DUE', label: 'Follow up now', test: isDue, alert: true },
   { filter: 'DONE', label: 'Done', test: (lead) => lead.status === 'DONE', percent: true },
 ];
@@ -345,6 +345,7 @@ function MetaLeadsPage({ token, canEdit }) {
             {Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             <option value="DUE">Follow up now (today or late)</option>
             <option value="TODAY">Came today</option>
+            <option value="NOT_CALLED">Not called yet</option>
           </select>
         )}
         toolbarRight={(

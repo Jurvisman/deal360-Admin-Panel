@@ -38,3 +38,4 @@
 .admin-shell-gsc .ml-card-head :is(.product-table-action-trigger,.table-action-trigger){width:40px;height:40px;background:#F1F5F9}
 @media (max-width:720px){.ml-page .t20l-select{padding:0 4px 0 8px}}
 @media (max-width:380px){.ml-page .ml-tools button{padding:0 9px;font-size:13px}.ml-page .t20l-select{font-size:13px}}
+.t20l-chip.WHATSAPP_SENT{background:#DDF5E7;color:#0B6B38}
