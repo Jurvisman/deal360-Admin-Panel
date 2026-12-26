@@ -1,7 +1,7 @@
 // Reads the lead file downloaded from Meta (Ads Manager, the instant form, or Leads Centre).
 // The files differ: comma or tab, UTF-8 or UTF-16, and other column names. So columns are found by what they are called.
 
-const NOT_ANSWERS = /^(id|lead_?id|created|created_?time|date|time|ad_?id|ad_?name|ad|ad_?set_?id|ad_?set_?name|campaign_?id|campaign_?name|campaign|form_?id|form_?name|form|is_?organic|platform|lead_?status|status|stage|source|channel|owner|assigned_?to|labels?|email|e_?mail|secondary_?phone_?number|whatsapp_?number|read|notes?|inbox_?url)$/;
+const NOT_ANSWERS = /^(id|lead_?id|leads?_cent(?:er|re)_id|created|created_?time|date|time|ad_?id|ad_?name|ad|ad_?set_?id|ad_?set_?name|campaign_?id|campaign_?name|campaign|form_?id|form_?name|form|is_?organic|platform|lead_?status|status|stage|source|channel|owner|assigned_?to|labels?|email|e_?mail|secondary_?phone_?number|whatsapp_?number|read|notes?|inbox_?url)$/;
 
 const key = (header) => header.trim().toLowerCase().replace(/[\s-]+/g, '_');
 
@@ -75,6 +75,12 @@ export const isAdReport = (text) => {
   const [headers = []] = parseTable(text);
   return headers.some((h) => /^(amount_spent|reporting_starts|impressions)/.test(key(h)));
 };
+
+/** The answers without Meta's own id, which older uploads saved with them. */
+export const cleanAnswers = (answers) => String(answers || '').split('\n').filter((line) => line.trim() && !/^leads? cent(er|re) id:/i.test(line)).join('\n');
+
+/** Only what the person answered, without the question: for small screens. */
+export const shortAnswers = (answers) => cleanAnswers(answers).split('\n').filter(Boolean).map((line) => line.replace(/^(.*\?\s*:|[^:]*:)\s*/, '') || line).join(' · ');
 
 /** Turns the text of the file into rows for the server. A row without a mobile number has phone ''. */
 export const readLeads = (text) => {

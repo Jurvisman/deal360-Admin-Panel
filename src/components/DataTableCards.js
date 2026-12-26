@@ -29,8 +29,11 @@ export const cardLayout = (columns) => {
 
 const cell = (col, row, index) => (col.render ? col.render(row[col.key], row, index) : (row[col.key] ?? '-'));
 
-/** The rows of a DataTable on a phone: one card for each row, so nothing has to be scrolled sideways. */
-function DataTableCards({ columns, rows, keyExtractor, onRowClick, sortKey, sortOrder, onSort }) {
+/**
+ * The rows of a DataTable on a phone: one card for each row, so nothing has to be scrolled sideways.
+ * A page can draw the inside of its own card with `renderCard(row, actions)`.
+ */
+function DataTableCards({ columns, rows, total, keyExtractor, onRowClick, sortKey, sortOrder, onSort, renderCard }) {
   const [openKeys, setOpenKeys] = useState({});
   const { check, image, title, actions, rest } = cardLayout(columns);
   const sortable = columns.filter((col) => col.sortable && headerText(col));
@@ -39,7 +42,7 @@ function DataTableCards({ columns, rows, keyExtractor, onRowClick, sortKey, sort
     <div className="dt-cards datatable-gsc-table">
       {(check || sortable.length > 0) && (
         <div className="dt-cards-top">
-          {check && typeof check.header !== 'string' ? <span className="dt-cards-all">{check.header} Select all</span> : <span />}
+          {check && typeof check.header !== 'string' ? <span className="dt-cards-all">{check.header} Select all</span> : <span>{total} total</span>}
           {sortable.length > 0 && (
             <span className="dt-cards-sort">
               <select aria-label="Sort by" value={sortKey || ''} onChange={(e) => onSort(e.target.value || null, 'asc')}>
@@ -58,6 +61,13 @@ function DataTableCards({ columns, rows, keyExtractor, onRowClick, sortKey, sort
       <ul>
         {rows.map((row, index) => {
           const key = keyExtractor(row, index);
+          if (renderCard) {
+            return (
+              <li key={key} className={`dt-card ${onRowClick ? 'is-clickable' : ''}`} onClick={() => onRowClick && onRowClick(row)}>
+                {renderCard(row, actions && cell(actions, row, index))}
+              </li>
+            );
+          }
           const isOpen = !!openKeys[key];
           const shown = isOpen || rest.length <= SHOWN_ROWS + 1 ? rest : rest.slice(0, SHOWN_ROWS);
           return (

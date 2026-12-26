@@ -1,4 +1,4 @@
-import { indiaTime, indianMobile, isAdReport, readLeads } from './metaLeadFile';
+import { cleanAnswers, indiaTime, indianMobile, isAdReport, readLeads, shortAnswers } from './metaLeadFile';
 
 const NOW = new Date(2026, 11, 26, 12);
 
@@ -40,4 +40,13 @@ test('dates', () => {
 test('knows the ad report from a lead file', () => {
   expect(isAdReport('"Reporting starts","Reporting ends","Campaign name",Results,Reach,"Amount spent (INR)"\n2026-11-26,2026-12-25,Top20,25,3741,610.21\n')).toBe(true);
   expect(isAdReport('id\tcreated_time\tcampaign_name\tfull_name\tphone_number\n')).toBe(false);
+});
+
+test("leaves out Meta's own id and shortens the answers", () => {
+  const [lead] = readLeads('Leads Center ID,Name,Phone,તમારી દુકાન છે?\n1726425265503504,Asha,9876543210,ઘરેથી કરું છું\n');
+  expect(lead.answers).toBe('તમારી દુકાન છે?: ઘરેથી કરું છું');
+  const old = `leads center id: 1726425265503504\n${lead.answers}\ncity: Surat`;
+  expect(cleanAnswers(old)).toBe(`${lead.answers}\ncity: Surat`);
+  expect(shortAnswers(old)).toBe('ઘરેથી કરું છું · Surat');
+  expect(shortAnswers(null)).toBe('');
 });
