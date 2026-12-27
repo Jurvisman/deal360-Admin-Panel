@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Banner, DataTable, TableRowActionMenu } from '../components';
-import { API_ORIGIN, WEBSITE_BASE_URL } from '../config/runtime';
+import { API_ORIGIN } from '../config/runtime';
 import {
   announceTop20Winners,
   fetchTop20Contest,
@@ -11,11 +11,14 @@ import {
   setTop20VoteCounted,
   updateTop20Lead,
 } from '../services/adminApi';
+import { STATUSES } from './leadParts';
+import { WhatsAppBox, WhatsAppCell, guideWaits, shopLink, thanksWaits } from './Top20WhatsApp';
 import './Top20Leads.css';
+import './MetaLeads.css';
+import './Crm.css';
 
 const TABS = { '': 'All leads', DEMO: 'Demo requests', SHOP: 'Shop registrations', ERP: 'ERP interest', GIFT: 'Gift box' };
 const TYPES = { DEMO: 'Demo request', SHOP: 'Shop registration', ERP: 'ERP interest', GIFT: 'Gift box' };
-const STATUSES = { NEW: 'New', CALLED: 'Called', FOLLOW_UP: 'Follow up', DONE: 'Done', NOT_INTERESTED: 'Not interested' };
 const SHOP_TYPES = ['Kirana', 'Medical', 'Bakery', 'Fashion', 'Mobile', 'Hardware', 'Electronics', 'Restaurant', 'Stationery', 'Other']; // same list as the website
 const REFRESH_MS = 60000;
 
@@ -32,14 +35,18 @@ const about = (lead) => {
   return lead.type === 'GIFT' ? giftText(lead) : 'Wants the ERP';
 };
 
+const votesText = (count) => `${count} ${count === 1 ? 'vote' : 'votes'}`;
 const isWaiting = (lead) => lead.type === 'SHOP' && !lead.contest; // registered, but stopped before the OTP
 const photoWaits = (lead) => lead.contest === 'APPROVED' && !!lead.photoUrl && !lead.photoOk;
-const shopLink = (lead) => `${WEBSITE_BASE_URL}/top20/shop/${lead.slug}`;
-const waLink = (lead) => {
-  let text = '';
-  if (lead.winnerRank) text = `Congratulations from Deal360! ${lead.shopName} is winner #${lead.winnerRank} of the Top 20 contest. You get the ERP and the Billing app free for 1 year. See it here: ${shopLink(lead)}`;
-  else if (lead.contest === 'APPROVED') text = `Hello from Deal360. ${lead.shopName} is now in the Top 20 contest. Share this link with your customers and ask for their vote: ${shopLink(lead)}`;
-  return `https://wa.me/91${lead.phone}${text && `?text=${encodeURIComponent(text)}`}`;
+// Filters next to the statuses.
+const FILTERS = {
+  WAITING: { label: 'Shops to check', test: (lead) => isWaiting(lead) || photoWaits(lead) },
+  NO_OTP: { label: 'OTP not done', test: isWaiting },
+  PHOTO: { label: 'Photo to check', test: photoWaits },
+  NO_THANKS: { label: 'Thank you not sent', test: thanksWaits },
+  NO_GUIDE: { label: 'Vote guide not sent', test: guideWaits },
+  WINNER: { label: 'Winners', test: (lead) => !!lead.winnerRank },
+  LATE: { label: 'Follow-up is late', test: isLate },
 };
 
 const ContestChip = ({ lead }) => {
@@ -155,7 +162,7 @@ const Winners = ({ contest, canEdit, onAnnounce, onHide }) => {
 };
 
 /** One lead: call or WhatsApp it, then write down what happened. */
-const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onClose }) => {
+const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onWhatsApp, onClose }) => {
   const [f, setF] = useState({
     status: lead.status,
     nextFollowUpOn: lead.nextFollowUpOn || '',
@@ -168,7 +175,7 @@ const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onClose }) =
   const put = (key) => (e) => setF((old) => ({ ...old, [key]: e.target.value }));
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -218,7 +225,9 @@ const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onClose }) =
         {lead.photoUrl && <a href={photoSrc(lead.photoUrl)} target="_blank" rel="noopener noreferrer"><img className="t20l-photo" src={photoSrc(lead.photoUrl)} alt={title(lead)} /></a>}
         <div className="t20l-act">
           <a href={`tel:+91${lead.phone}`}>Call</a>
-          <a href={waLink(lead)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          {lead.type === 'SHOP'
+            ? <button type="button" className="t20w-open" onClick={() => onWhatsApp(lead.id)}>WhatsApp</button>
+            : <a href={`https://wa.me/91${lead.phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
         </div>
         <dl>{facts.map(([label, value]) => [<dt key={label}>{label}</dt>, <dd key={`${label}-v`}>{value}</dd>])}</dl>
         {lead.type === 'SHOP' && (
@@ -264,9 +273,16 @@ const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onClose }) =
   );
 };
 
-/** Everyone who left their number on the website: "Book a demo" and the Top 20 contest page. */
-function Top20LeadsPage({ token, canEdit }) {
-  const [leads, setLeads] = useState([]);
+// What the team wrote about a person. In the CRM it is the same for every form of that person.
+const FOLLOW_UP_FIELDS = ['status', 'notes', 'assignedTo', 'nextFollowUpOn'];
+const only = (source, keys) => Object.fromEntries(keys.filter((key) => key in source).map((key) => [key, source[key]]));
+
+/**
+ * Everyone who left their number on the website: "Book a demo" and the Top 20 contest page.
+ * With `people` (CRM leads by mobile number) it is the Top 20 tab of the CRM: only the shops, with the CRM's status and notes.
+ */
+function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
+  const [rows, setRows] = useState([]);
   const [votes, setVotes] = useState({}); // counted votes by lead id
   const [contest, setContest] = useState(null); // { closesAt, closed, announced, winners }
   const [isLoading, setIsLoading] = useState(true);
@@ -278,11 +294,12 @@ function Top20LeadsPage({ token, canEdit }) {
   const [pageSize, setPageSize] = useState(25);
   const [menuRow, setMenuRow] = useState(null);
   const [openId, setOpenId] = useState(null);
+  const [chatId, setChatId] = useState(null); // the shop whose WhatsApp messages are open
 
   const load = useCallback(async () => {
     try {
       const [leadsRes, votesRes, contestRes] = await Promise.all([fetchTop20Leads(token), fetchTop20VoteCounts(token), fetchTop20Contest(token)]);
-      setLeads(leadsRes?.data || []);
+      setRows(leadsRes?.data || []);
       setVotes(votesRes?.data || {});
       setContest(contestRes?.data || null);
       setMessage((old) => (old.type === 'error' ? { type: 'info', text: '' } : old));
@@ -301,16 +318,27 @@ function Top20LeadsPage({ token, canEdit }) {
 
   const save = useCallback(async (id, changes) => {
     const saved = (await updateTop20Lead(token, id, changes)).data;
-    setLeads((old) => old.map((lead) => (lead.id === id ? saved : lead)));
+    setRows((old) => old.map((lead) => (lead.id === id ? saved : lead)));
+    const followUp = only(changes, FOLLOW_UP_FIELDS);
+    if (onPersonSave && Object.keys(followUp).length) await onPersonSave(saved.phone.slice(-10), followUp);
     setMessage({ type: 'success', text: `${title(saved)} is updated.` });
     load(); // the list of winners can change with it
-  }, [token, load]);
+  }, [token, load, onPersonSave]);
 
   const setLeadStatus = useCallback((id, next) => {
     save(id, { status: next }).catch((err) => setMessage({ type: 'error', text: err.message || 'Could not save. Please try again.' }));
   }, [save]);
 
+  // The box stays open and shows the tick. A follow-up status is not touched.
+  const whatsAppOpened = (lead, kind) => {
+    if (!canEdit) return;
+    updateTop20Lead(token, lead.id, { whatsappOpened: kind })
+      .then(({ data }) => setRows((old) => old.map((row) => (row.id === lead.id ? data : row))))
+      .catch((err) => setMessage({ type: 'error', text: `WhatsApp opened, but the date was not saved. ${err.message || ''}`.trim() }));
+  };
+
   const closeDrawer = useCallback(() => setOpenId(null), []);
+  const closeChat = useCallback(() => setChatId(null), []);
   const announce = async () => {
     await announceTop20Winners(token);
     await load();
@@ -322,14 +350,20 @@ function Top20LeadsPage({ token, canEdit }) {
     setMessage({ type: 'success', text: 'The winners are hidden from the website.' });
   };
 
+  const leads = useMemo(() => rows
+    .filter((lead) => !people || lead.type === 'SHOP')
+    .map((lead) => ({ ...lead, ...only(people?.get(lead.phone.slice(-10)) || {}, FOLLOW_UP_FIELDS), votes: votes[lead.id] || 0 })), [rows, people, votes]);
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return leads.filter((lead) => (!type || lead.type === type)
-      && (!status || (status === 'LATE' ? isLate(lead) : status === 'WAITING' ? isWaiting(lead) || photoWaits(lead) : lead.status === status))
+      && (!status || (FILTERS[status]?.test(lead) ?? lead.status === status))
       && (!q || [lead.name, lead.shopName, lead.phone, lead.area, lead.shopType, lead.giftCode, lead.assignedTo].some((v) => (v || '').toLowerCase().includes(q))));
   }, [leads, type, status, query]);
 
   const openLead = leads.find((lead) => lead.id === openId);
+  const chatLead = leads.find((lead) => lead.id === chatId);
+  const shopType = { key: 'shopType', header: 'Shop type', sortable: true, render: (_, lead) => <div>{lead.shopType || '-'}<small>{lead.area}</small></div> };
 
   const columns = [
     {
@@ -353,12 +387,15 @@ function Top20LeadsPage({ token, canEdit }) {
         </div>
       ),
     },
-    { key: 'type', header: 'Lead', sortable: true, render: (_, lead) => <div>{TYPES[lead.type]}<small>{about(lead)}</small></div> },
+    ...(people ? [] : [{ key: 'type', header: 'Lead', sortable: true, render: (_, lead) => <div>{TYPES[lead.type]}<small>{about(lead)}</small></div> }]),
     {
-      key: 'contest',
-      header: 'Contest',
-      render: (_, lead) => <div><ContestChip lead={lead} />{lead.contest && <small>{votes[lead.id] || 0} {votes[lead.id] === 1 ? 'vote' : 'votes'}</small>}</div>,
+      key: 'votes',
+      header: people ? 'Votes' : 'Contest',
+      sortable: true,
+      render: (_, lead) => <div><ContestChip lead={lead} />{lead.contest && <small>{votesText(lead.votes)}</small>}</div>,
     },
+    { key: 'whatsapp', header: 'WhatsApp', render: (_, lead) => <WhatsAppCell lead={lead} onOpen={setChatId} /> },
+    ...(people ? [shopType] : []),
     { key: 'status', header: 'Status', sortable: true, render: (_, lead) => <StatusChip status={lead.status} /> },
     {
       key: 'nextFollowUpOn',
@@ -395,10 +432,10 @@ function Top20LeadsPage({ token, canEdit }) {
   const pick = (setter) => (value) => { setter(value); setPage(0); };
 
   return (
-    <div className="users-page t20l">
+    <div className={people ? 't20l' : 'users-page t20l'}>
       <Banner message={message} />
       {contest && <Winners contest={contest} canEdit={canEdit} onAnnounce={announce} onHide={hideWinners} />}
-      <div className="t20l-tabs">
+      {!people && <div className="t20l-tabs">
         {Object.entries(TABS).map(([value, label]) => {
           const list = value ? leads.filter((lead) => lead.type === value) : leads;
           const fresh = list.filter((lead) => lead.status === 'NEW').length;
@@ -408,7 +445,7 @@ function Top20LeadsPage({ token, canEdit }) {
             </button>
           );
         })}
-      </div>
+      </div>}
       <DataTable
         columns={columns}
         data={shown}
@@ -423,17 +460,17 @@ function Top20LeadsPage({ token, canEdit }) {
         onPageSizeChange={pick(setPageSize)}
         onRowClick={(lead) => setOpenId(lead.id)}
         emptyTitle="No leads here"
-        emptyDescription={leads.length ? 'No lead matches your search or filter.' : 'Leads from the website will show here.'}
+        emptyDescription={leads.length ? 'No lead matches your search or filter.' : people ? 'Shops that join the contest will show here.' : 'Leads from the website will show here.'}
         toolbarLeft={(
           <select className="t20l-select" value={status} onChange={(e) => pick(setStatus)(e.target.value)} aria-label="Filter by status">
             <option value="">All statuses</option>
             {Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            <option value="WAITING">Shops to check</option>
-            <option value="LATE">Follow-up is late</option>
+            {Object.entries(FILTERS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
         )}
       />
-      {openLead && <LeadDrawer key={openLead.id} lead={openLead} token={token} canEdit={canEdit} onSave={save} onVotesChanged={load} onClose={closeDrawer} />}
+      {openLead && <LeadDrawer key={openLead.id} lead={openLead} token={token} canEdit={canEdit} onSave={save} onVotesChanged={load} onWhatsApp={setChatId} onClose={chatId ? undefined : closeDrawer} />}
+      {chatLead && <WhatsAppBox key={`wa${chatLead.id}`} lead={chatLead} votingClosed={!!contest?.closed} onOpened={(kind) => whatsAppOpened(chatLead, kind)} onClose={closeChat} />}
     </div>
   );
 }

@@ -59,6 +59,7 @@ import {
   WaitlistLeadsPage,
   Top20LeadsPage,
   MetaLeadsPage,
+  CrmPage,
   WebsiteCmsPage,
   BlogPage,
   LeadManagementPage,
@@ -423,6 +424,10 @@ const ADMIN_META = [
     breadcrumbs: ['Support', 'Website Leads'],
   },
   {
+    match: '/admin/crm',
+    title: 'CRM',
+  },
+  {
     match: '/admin/meta-leads',
     title: 'Meta Leads',
     breadcrumbs: ['Support', 'Meta Leads'],
@@ -490,8 +495,8 @@ const normalizeAdminPath = (value) => {
   if (normalized.startsWith('/admin/users/business/')) {
     return normalized.replace('/admin/users/business', '/admin/businesses');
   }
-  // Whoever can open Website Leads can open Meta Leads.
-  if (normalized === '/admin/meta-leads') return '/admin/top20-leads';
+  // Whoever can open Website Leads can open Meta Leads and the CRM.
+  if (normalized === '/admin/meta-leads' || normalized === '/admin/crm') return '/admin/top20-leads';
   return normalized;
 };
 
@@ -953,17 +958,9 @@ function AppRoutes() {
           { path: '/admin/dashboard', label: 'Dashboard', icon: ICONS.dashboard, tone: NAV_TONES.dashboard },
           { path: '/admin/users', label: 'User', icon: ICONS.users, tone: NAV_TONES.users, exact: true },
           { path: '/admin/businesses', label: 'Business', icon: ICONS.business, tone: NAV_TONES.business },
+          { path: '/admin/crm', label: 'CRM', icon: ICONS.users, tone: NAV_TONES.users },
           { path: '/admin/products', label: 'Product', icon: ICONS.products, tone: NAV_TONES.products },
           { path: '/admin/services', label: 'Service', icon: ICONS.services, tone: NAV_TONES.services },
-          {
-            key: 'storefront-root',
-            label: 'Storefront',
-            icon: ICONS.dashboard,
-            tone: NAV_TONES.dashboard,
-            children: [
-              { path: '/admin/storefront/website-requests', label: 'Website Requests', icon: ICONS.dashboard, tone: NAV_TONES.dashboard },
-            ],
-          },
           {
             key: 'product-masters-root',
             label: 'Product Masters',
@@ -979,17 +976,7 @@ function AppRoutes() {
               { path: '/admin/product-attribute', label: 'Reusable Fields', icon: ICONS.attributes, tone: NAV_TONES.fields },
             ],
           },
-          {
-            key: 'inquiry-root',
-            label: 'Inquiry',
-            icon: ICONS.inquiryConfig,
-            tone: NAV_TONES.inquiryConfig,
-            children: [
-              { path: '/admin/inquiry/config', label: 'Inquiry Config', icon: ICONS.inquiryConfig, tone: NAV_TONES.inquiryConfig },
-              { path: '/admin/inquiry/report', label: 'Inquiry Report', icon: ICONS.inquiryReport, tone: NAV_TONES.inquiryReport },
-              { path: '/admin/inquiry/leads', label: 'Lead Management', icon: ICONS.inquiryReport, tone: NAV_TONES.inquiryReport },
-            ],
-          },
+          { path: '/admin/inquiry/leads', label: 'Lead Management', icon: ICONS.inquiryReport, tone: NAV_TONES.inquiryReport },
           {
             key: 'subscription-root',
             label: 'Subscription',
@@ -998,7 +985,6 @@ function AppRoutes() {
             children: [
               { path: '/admin/subscription/features', label: 'Features', icon: ICONS.subFeatures, tone: NAV_TONES.subFeatures },
               { path: '/admin/subscription/plans', label: 'Plan', icon: ICONS.subPlans, tone: NAV_TONES.subPlans },
-              { path: '/admin/subscription/addon-pricing', label: 'Addon Pricing', icon: ICONS.subPlans, tone: NAV_TONES.subAssignments },
               { path: '/admin/subscription/coupons', label: 'Coupons', icon: ICONS.subAssignments, tone: NAV_TONES.subAssignments },
               { path: '/admin/growth-coins', label: 'Growth Coins', icon: ICONS.revenue, tone: NAV_TONES.subAssignments },
               { path: '/admin/erp/shops', label: 'ERP Shops', icon: ICONS.subAssignments, tone: NAV_TONES.subPlans },
@@ -1070,9 +1056,7 @@ function AppRoutes() {
             children: [
               { path: '/admin/support', label: 'Tickets', icon: ICONS.support, tone: NAV_TONES.support },
               { path: '/admin/support/kyc-assistance', label: 'KYC Assistance', icon: ICONS.support, tone: NAV_TONES.support },
-              { path: '/admin/support/waitlist', label: 'Waitlist Leads', icon: ICONS.support, tone: NAV_TONES.support },
-              { path: '/admin/top20-leads', label: 'Website Leads', icon: ICONS.support, tone: NAV_TONES.support },
-              { path: '/admin/meta-leads', label: 'Meta Leads', icon: ICONS.support, tone: NAV_TONES.support },
+              // Waitlist, website and Meta leads are in the CRM now. Their old pages still open by address.
             ],
           },
         ],
@@ -2177,6 +2161,23 @@ function AppRoutes() {
               fallbackPath={routeFallbackPath}
             >
               <Top20LeadsPage token={authToken} canEdit={allowedActionCodes.has('ADMIN_TOP20_UPDATE')} />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="crm"
+          element={
+            <PermissionGate
+              isLoading={isPermissionLoading}
+              isAllowed={canAccessPath('/admin/crm') && allowedActionCodes.has('ADMIN_TOP20_READ')}
+              fallbackPath={routeFallbackPath}
+            >
+              <CrmPage
+                token={authToken}
+                canEdit={['ADMIN_TOP20_UPDATE', 'ADMIN_WAITLIST_UPDATE'].every((code) => allowedActionCodes.has(code))}
+                canUpload={allowedActionCodes.has('ADMIN_TOP20_UPDATE')}
+                canEditContest={allowedActionCodes.has('ADMIN_TOP20_UPDATE')}
+              />
             </PermissionGate>
           }
         />

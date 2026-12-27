@@ -1,0 +1,32 @@
+.crm-from .is-top20{border-color:#FCD34D;background:#FEF3C7;color:#713F12}
+.crm-tabs{display:flex;gap:4px;margin-bottom:0;border-bottom:1px solid #E5E7EB;overflow-x:auto}
+.crm-tabs button{flex:none;min-height:42px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;color:#64748B;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.crm-tabs button[aria-pressed=true]{border-color:#6345ED;color:#4F35C3}
+.crm-tabs span{margin-left:6px;color:#64748B;font-weight:500;font-variant-numeric:tabular-nums}
+.crm-from{display:flex;flex-wrap:wrap;gap:5px}
+.crm-from i{padding:2px 8px;border:1px solid #CBD5E1;border-radius:6px;background:#fff;color:#334155;font-size:12px;font-style:normal;font-weight:600;white-space:nowrap}
+.crm-from .is-paid{border-color:#047857;background:#047857;color:#fff}
+.ml-card .crm-from{margin-top:9px}
+.t20l-chip.DEMO_SCHEDULED{background:#EDE9FE;color:#5B21B6}
+.t20l-chip.SETUP_IN_PROGRESS{background:#E0F2FE;color:#075985}
+.ml-page .crm-note{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ml-page td .ml-card-reach{display:flex;margin:0}
+.ml-page td .ml-card-reach a{min-height:38px;padding:0 12px;font-size:13.5px}
+.ml-page td .is-wa span{display:none}
+.t20l-drawer .crm-paid{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#DCFCE7;color:#065F46;font-size:14px;font-weight:600}
+.crm-form{margin-top:18px}
+.crm-form fieldset{margin:0;padding:0;border:0}
+.t20l-drawer .crm-form .ml-hint{margin:-8px 0 14px;font-size:13px}
+.t20l-drawer h3{margin:22px 0 4px;color:#0F172A;font-size:15px}
+.crm-visits{margin:0;padding:0;list-style:none}
+.crm-visits li{padding:12px 0;border-top:1px solid #E5E7EB}
+.crm-visits li:first-child{border-top:0}
+.crm-visits li>div{display:flex;align-items:center;gap:8px}
+.crm-visits p{margin:6px 0 0;color:#475569;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+
+.crm-tabs{scrollbar-width:none}
+@media (max-width:640px){
+  .crm-tabs{gap:0}
+  .crm-tabs button{flex:1 0 auto;padding:0 6px;font-size:13.5px}
+  .crm-tabs span{margin-left:4px}
+}

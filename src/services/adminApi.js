@@ -707,6 +707,12 @@ export const setTop20VoteCounted = (token, voteId, counted) =>
   request(`/admin/top20/votes/${voteId}`, { method: 'PATCH', body: { counted }, token });
 
 // Leads from Facebook and Instagram ads
+// All sales leads in one list, one row for each mobile number.
+export const fetchCrmLeads = (token) => request('/admin/crm/leads', { token });
+
+export const updateCrmLead = (token, phone, changes) =>
+  request(`/admin/crm/leads/${encodeURIComponent(phone)}`, { method: 'PATCH', body: changes, token });
+
 export const fetchMetaLeads = (token) => request('/admin/meta-leads', { token });
 
 export const importMetaLeads = (token, rows) => request('/admin/meta-leads/import', { method: 'POST', body: rows, token });

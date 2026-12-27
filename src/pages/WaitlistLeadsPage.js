@@ -24,6 +24,7 @@ const getStatusPillClass = (status) => {
   if (s === 'DEMO_SCHEDULED') return 'under-review';
   if (s === 'NOT_INTERESTED') return 'rejected';
   if (s === 'CALLED') return 'under-review';     // blue
+  if (s === 'FOLLOW_UP' || s === 'WHATSAPP_SENT') return 'under-review';
   if (s === 'PENDING') return 'pending-review';  // yellow
   return 'pending';
 };
@@ -35,6 +36,8 @@ const getStatusLabel = (status) => {
   if (s === 'DEMO_SCHEDULED') return 'Demo Scheduled';
   if (s === 'NOT_INTERESTED') return 'Not Interested';
   if (s === 'CALLED') return 'Called';
+  if (s === 'FOLLOW_UP') return 'Follow Up';
+  if (s === 'WHATSAPP_SENT') return 'WhatsApp Sent';
   if (s === 'PENDING') return 'Pending';
   return s;
 };
@@ -85,7 +88,9 @@ const isOverdue = (value) => {
 
 const STATUS_FLOW = [
   { value: 'PENDING', label: 'New / Pending' },
+  { value: 'WHATSAPP_SENT', label: 'WhatsApp Sent' },
   { value: 'CALLED', label: 'Called' },
+  { value: 'FOLLOW_UP', label: 'Follow Up' },
   { value: 'DEMO_SCHEDULED', label: 'Demo Scheduled' },
   { value: 'SETUP_IN_PROGRESS', label: 'Setup In Progress' },
   { value: 'ONBOARDED', label: 'Onboarded (Live)' },
@@ -96,7 +101,9 @@ const STATUS_FLOW = [
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All Statuses' },
   { value: 'PENDING', label: 'Pending' },
+  { value: 'WHATSAPP_SENT', label: 'WhatsApp Sent' },
   { value: 'CALLED', label: 'Called' },
+  { value: 'FOLLOW_UP', label: 'Follow Up' },
   { value: 'DEMO_SCHEDULED', label: 'Demo Scheduled' },
   { value: 'SETUP_IN_PROGRESS', label: 'Setup In Progress' },
   { value: 'ONBOARDED', label: 'Onboarded' },

@@ -21,6 +21,7 @@ const getAvatarLabel = (value) => {
 };
 
 const toStageLabel = (segment, fallbackTitle) => {
+  if (segment === 'crm') return 'CRM';
   const value = String(segment || '').trim();
   if (!value) return fallbackTitle || 'Dashboard';
   if (/^\d+$/.test(value)) return 'Details';

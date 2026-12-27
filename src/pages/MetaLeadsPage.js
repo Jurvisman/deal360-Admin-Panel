@@ -1,44 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Banner, DataTable, TableRowActionMenu } from '../components';
-import { fetchMetaLeads, importMetaLeads, updateMetaLead } from '../services/adminApi';
-import { cleanAnswers, decodeFile, isAdReport, readLeads, shortAnswers } from './metaLeadFile';
+import { fetchMetaLeads, updateMetaLead } from '../services/adminApi';
+import { cleanAnswers, shortAnswers } from './metaLeadFile';
+import {
+  Dialog, MessageBox, PhoneIcon, STATUSES, WhatsAppIcon, dateText, dateTimeText, isDue, isLate, keepMessage, savedMessage, today, uploadMetaFile, waLink,
+} from './leadParts';
 import './Top20Leads.css';
 import './MetaLeads.css';
+import './Crm.css';
 
-const STATUSES = { NEW: 'New', WHATSAPP_SENT: 'WhatsApp sent', CALLED: 'Called', FOLLOW_UP: 'Follow up', DONE: 'Done', NOT_INTERESTED: 'Not interested' };
 const REFRESH_MS = 60000;
-const MESSAGE_KEY = 'deal360_meta_lead_message'; // kept in this browser only
 
-const DEFAULT_MESSAGE = `નમસ્તે {name},
-
-Deal360 માં રસ દાખવવા બદલ આભાર.
-
-Deal360 થી તમારી દુકાનનું બિલિંગ, સ્ટોક અને ઓનલાઇન ઓર્ડર, બધું મોબાઇલમાં મેનેજ થાય છે.
-
-અમારું લોન્ચિંગ 1 જાન્યુઆરીએ છે. એ પહેલાં Top 20 માં દુકાન રજીસ્ટર કરો અને Marketplace + MPOS 1 વર્ષ ફ્રી જીતવાની તક મેળવો.
-
-ફ્રી રજીસ્ટ્રેશન:
-https://www.thedeal360.com/top20
-
-સૌથી વધુ વોટ મેળવનાર 20 દુકાનો જીતશે. વોટિંગ 31 ડિસેમ્બર સુધી છે.
-
-તમારી દુકાન શેની છે અને કયા વિસ્તારમાં છે?
-
-ટીમ Deal360`;
-
-const savedMessage = () => {
-  try {
-    return localStorage.getItem(MESSAGE_KEY) || DEFAULT_MESSAGE;
-  } catch {
-    return DEFAULT_MESSAGE;
-  }
-};
-
-const dateText = (value) => (value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-const dateTimeText = (value) => (value ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
-const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd, local time
-const isLate = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn < today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
-const isDue = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn <= today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
 const cameToday = (lead) => String(lead.receivedAt || '').slice(0, 10) === today();
 const title = (lead) => lead.name || lead.phone;
 
@@ -52,49 +24,6 @@ const COUNTS = [
   { filter: 'DONE', label: 'Done', test: (lead) => lead.status === 'DONE', percent: true },
 ];
 const matches = (lead, filter) => (COUNTS.find((c) => c.filter === filter)?.test(lead) ?? lead.status === filter);
-const fill = (message, lead) => message.replace(/ ?\{name\}/g, lead.name ? ` ${lead.name}` : '').trim();
-const waLink = (lead, message) => `https://wa.me/91${lead.phone}?text=${encodeURIComponent(fill(message, lead))}`;
-
-const PhoneIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M22 16.920v3a2 2 0 0 1-2.180 2 19.790 19.790 0 0 1-8.630-3.070 19.500 19.500 0 0 1-6-6 19.790 19.790 0 0 1-3.070-8.670A2 2 0 0 1 4.110 2h3a2 2 0 0 1 2 1.720c.127.960.361 1.903.7 2.810a2 2 0 0 1-.45 2.110L8.090 9.910a16 16 0 0 0 6 6l1.270-1.270a2 2 0 0 1 2.110-.45c.907.339 1.850.573 2.810.7A2 2 0 0 1 22 16.920Z" />
-  </svg>
-);
-
-const WhatsAppIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-    <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2Zm0 18.2a8.200 8.200 0 0 1-4.200-1.150l-.3-.18-3 .8.8-2.950-.2-.3A8.200 8.200 0 1 1 12 20.200Zm4.500-6.100c-.25-.13-1.460-.72-1.690-.8-.22-.08-.39-.13-.55.12-.16.25-.63.8-.78.970-.14.160-.29.180-.53.060a6.700 6.700 0 0 1-3.350-2.930c-.25-.43.250-.4.720-1.340.080-.16.040-.3-.02-.42l-.76-1.830c-.2-.48-.4-.41-.55-.42h-.47a.9.900 0 0 0-.65.300 2.750 2.750 0 0 0-.86 2.040c0 1.200.88 2.370 1 2.530.12.160 1.730 2.640 4.190 3.700 1.560.670 2.170.730 2.950.610.470-.07 1.460-.6 1.660-1.170.21-.58.210-1.070.150-1.170-.06-.11-.22-.17-.47-.29Z" />
-  </svg>
-);
-
-const Dialog = ({ label, className, onClose, children }) => {
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return (
-    <div className={`t20l-back ${className === 't20l-box' ? 't20l-mid' : ''}`} role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`${className} t20l`} role="dialog" aria-modal="true" aria-label={label}>{children}</div>
-    </div>
-  );
-};
-
-/** The text that is already typed when WhatsApp opens. */
-const MessageBox = ({ message, onSave, onClose }) => {
-  const [text, setText] = useState(message);
-  return (
-    <Dialog label="WhatsApp message" className="t20l-box" onClose={onClose}>
-      <h2>WhatsApp message</h2>
-      <p className="ml-hint">{'{name}'} becomes the name of the lead. The message is saved on this computer.</p>
-      <textarea className="ml-text" rows={14} value={text} onChange={(e) => setText(e.target.value)} aria-label="Message" />
-      <div className="t20l-result-act">
-        <button type="button" className="t20l-plain" onClick={() => setText(DEFAULT_MESSAGE)}>Use first message</button>
-        <button type="button" className="t20l-main" disabled={!text.trim()} onClick={() => onSave(text.trim())}>Save</button>
-      </div>
-    </Dialog>
-  );
-};
 
 /** One lead: call or WhatsApp it, then write down what happened. */
 const LeadDrawer = ({ lead, message, canEdit, onSave, onWhatsApp, onClose }) => {
@@ -188,17 +117,9 @@ function MetaLeadsPage({ token, canEdit }) {
     if (!file) return;
     setUploading(true);
     try {
-      if (/\.xlsx?$/i.test(file.name)) throw new Error('This is an Excel file. In Meta, download the leads as CSV.');
-      const text = decodeFile(await file.arrayBuffer());
-      if (isAdReport(text)) throw new Error('This file is the ad report (spend and reach). It has no leads in it. Download the leads from Leads Centre in Meta Business Suite.');
-      const rows = readLeads(text);
-      if (!rows.some((row) => row.phone)) throw new Error('No mobile number was found in this file. Upload the CSV exactly as Meta gives it, without opening it in Excel.');
-      const { added, alreadyThere, unreadable } = (await importMetaLeads(token, rows)).data;
+      const result = await uploadMetaFile(token, file);
       await load();
-      const parts = [`${added} new ${added === 1 ? 'lead' : 'leads'} added.`];
-      if (alreadyThere) parts.push(`${alreadyThere} already here.`);
-      if (unreadable) parts.push(`${unreadable} left out: no proper Indian mobile number.`);
-      setBanner({ type: 'success', text: parts.join(' ') });
+      setBanner({ type: 'success', text: result });
     } catch (err) {
       setBanner({ type: 'error', text: err.message || 'Could not upload the file. Please try again.' });
     }
@@ -224,12 +145,7 @@ function MetaLeadsPage({ token, canEdit }) {
   const saveMessage = (text) => {
     setMessage(text);
     setEditing(false);
-    try {
-      localStorage.setItem(MESSAGE_KEY, text);
-      setBanner({ type: 'success', text: 'The message is saved.' });
-    } catch {
-      setBanner({ type: 'error', text: 'This browser could not save the message. It works until you close the page.' });
-    }
+    setBanner(keepMessage(text));
   };
 
   const shown = useMemo(() => {
