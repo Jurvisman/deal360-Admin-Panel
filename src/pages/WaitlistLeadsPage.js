@@ -6,6 +6,7 @@ import {
   updateWaitlistLeadNotes,
   updateWaitlistLeadFollowUp,
 } from '../services/adminApi';
+import { whatsAppUrl } from './leadParts';
 
 /* ── Helpers ─────────────────────────────────────────────────── */
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -661,7 +662,7 @@ function WaitlistLeadsPage({ token }) {
                   </button>
                   {selectedLead.phone && (
                     <a
-                      href={`https://wa.me/91${String(selectedLead.phone).replace(/\D/g, '').slice(-10)}`}
+                      href={whatsAppUrl(selectedLead.phone)}
                       target="_blank"
                       rel="noreferrer"
                       style={{ padding: '9px 14px', fontSize: 13, fontWeight: 700, borderRadius: 10, background: '#25D366', color: '#fff', textDecoration: 'none' }}

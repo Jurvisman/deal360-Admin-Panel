@@ -57,7 +57,14 @@ export const tomorrow = () => { const day = new Date(); day.setDate(day.getDate(
 export const isLate = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn < today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
 export const isDue = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn <= today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
 const fill = (message, lead) => message.replace(/ ?\{name\}/g, lead.name ? ` ${lead.name}` : '').trim();
-export const waLink = (lead, message) => `https://wa.me/91${lead.phone}?text=${encodeURIComponent(fill(message, lead))}`;
+// A phone opens the WhatsApp app. A computer opens WhatsApp Web directly, without the page that asks "Open WhatsApp?".
+const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); // an iPad says it is a Mac
+export const whatsAppUrl = (phone, text = '') => {
+  const number = `91${String(phone).replace(/\D/g, '').slice(-10)}`;
+  const message = encodeURIComponent(text);
+  return isPhone() ? `https://wa.me/${number}?text=${message}` : `https://web.whatsapp.com/send?phone=${number}&text=${message}`;
+};
+export const waLink = (lead, message) => whatsAppUrl(lead.phone, fill(message, lead));
 
 export const PhoneIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
