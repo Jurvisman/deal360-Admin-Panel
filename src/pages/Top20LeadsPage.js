@@ -11,7 +11,7 @@ import {
   setTop20VoteCounted,
   updateTop20Lead,
 } from '../services/adminApi';
-import { STATUSES } from './leadParts';
+import { STATUSES, whatsAppUrl } from './leadParts';
 import { WhatsAppBox, WhatsAppCell, guideWaits, shopLink, thanksWaits } from './Top20WhatsApp';
 import './Top20Leads.css';
 import './MetaLeads.css';
@@ -227,7 +227,7 @@ const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onWhatsApp, 
           <a href={`tel:+91${lead.phone}`}>Call</a>
           {lead.type === 'SHOP'
             ? <button type="button" className="t20w-open" onClick={() => onWhatsApp(lead.id)}>WhatsApp</button>
-            : <a href={`https://wa.me/91${lead.phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+            : <a href={whatsAppUrl(lead.phone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
         </div>
         <dl>{facts.map(([label, value]) => [<dt key={label}>{label}</dt>, <dd key={`${label}-v`}>{value}</dd>])}</dl>
         {lead.type === 'SHOP' && (

@@ -60,7 +60,7 @@ test('saves what happened, by mobile number', async () => {
 test('someone who bought does not get the message that sells the plan', async () => {
   show({ canEdit: false, canUpload: false, canEditContest: false });
   await screen.findByText('Patel Dairy');
-  expect(screen.getByRole('link', { name: 'WhatsApp Patel Dairy' }).getAttribute('href')).toBe('https://wa.me/919800000002?text=');
+  expect(screen.getByRole('link', { name: 'WhatsApp Patel Dairy' }).getAttribute('href')).toBe('https://web.whatsapp.com/send?phone=919800000002&text=');
   fireEvent.click(screen.getByText('Patel Dairy'));
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   expect(screen.queryByText('Upload CSV')).toBeNull();
@@ -78,6 +78,13 @@ test('one tap marks a number that is not on WhatsApp, and undo brings it back', 
   await act(async () => { fireEvent.click(box.getByRole('button', { name: 'Undo' })); });
   expect(setNoWhatsApp).toHaveBeenLastCalledWith('t', '9800000001', false);
   expect(screen.getAllByRole('link', { name: 'WhatsApp Ganesh Kirana' }).length).toBeGreaterThan(0);
+});
+
+test('a phone opens the WhatsApp app, a computer opens WhatsApp Web', async () => {
+  const agent = jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14) Chrome/140 Mobile');
+  show();
+  expect((await screen.findByRole('link', { name: 'WhatsApp Ganesh Kirana' })).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/919800000001\?text=/);
+  agent.mockRestore();
 });
 
 test('a call that was not received comes back the next day', async () => {
@@ -153,7 +160,7 @@ describe('WhatsApp messages of the Top 20 tab', () => {
     await openTab();
     fireEvent.click(await screen.findByRole('button', { name: 'WhatsApp Ganesh Kirana' }));
     const link = screen.getByRole('link', { name: 'Send: Vote guide' });
-    expect(link.getAttribute('href')).toContain('https://wa.me/919800000001?');
+    expect(link.getAttribute('href')).toContain('https://web.whatsapp.com/send?phone=919800000001&');
     expect(textOf(link)).toContain('Ganesh Kirana');
     expect(textOf(link)).toContain('/top20/shop/ganesh');
     expect(textOf(link)).not.toMatch(/[{}]/);

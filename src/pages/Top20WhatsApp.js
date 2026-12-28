@@ -1,7 +1,7 @@
 // WhatsApp messages to the shops of the Top 20 contest. WhatsApp opens with the text typed in; the person presses Send there.
 import { useState } from 'react';
 import { WEBSITE_BASE_URL } from '../config/runtime';
-import { Dialog, WhatsAppIcon } from './leadParts';
+import { Dialog, WhatsAppIcon, whatsAppUrl } from './leadParts';
 
 const KEY = 'deal360_top20_messages'; // kept in this browser only
 
@@ -38,7 +38,7 @@ const fill = (text, lead) => text
   .replaceAll('{shop}', () => lead.shopName || 'તમારી દુકાન')
   .replaceAll('{link}', () => shopLink(lead))
   .replaceAll('{rank}', () => lead.winnerRank);
-const waLink = (lead, text) => `https://wa.me/91${lead.phone.slice(-10)}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+const waLink = (lead, text) => whatsAppUrl(lead.phone, text);
 const day = (value) => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
 export const thanksWaits = (lead) => lead.type === 'SHOP' && lead.contest !== 'REJECTED' && !lead.thankYouAt;
