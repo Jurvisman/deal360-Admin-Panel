@@ -707,6 +707,12 @@ export const setTop20VoteCounted = (token, voteId, counted) =>
   request(`/admin/top20/votes/${voteId}`, { method: 'PATCH', body: { counted }, token });
 
 // Leads from Facebook and Instagram ads
+// All sales leads in one list, one row for each mobile number.
+export const fetchCrmLeads = (token) => request('/admin/crm/leads', { token });
+
+export const updateCrmLead = (token, phone, changes) =>
+  request(`/admin/crm/leads/${encodeURIComponent(phone)}`, { method: 'PATCH', body: changes, token });
+
 export const fetchMetaLeads = (token) => request('/admin/meta-leads', { token });
 
 export const importMetaLeads = (token, rows) => request('/admin/meta-leads/import', { method: 'POST', body: rows, token });
@@ -920,3 +926,18 @@ export const setErpShopAddons = (token, tenantId, payload) => request(`/admin/er
 export const blockErpShop = (token, tenantId, reason) => request(`/admin/erp/shops/${tenantId}/block`, { method: 'POST', body: { reason }, token });
 export const unblockErpShop = (token, tenantId, reason) => request(`/admin/erp/shops/${tenantId}/unblock`, { method: 'POST', body: { reason }, token });
 export const getErpChanges = (token, params) => request(`/admin/erp/audit${erpQuery(params)}`, { token });
+
+// Numbers from an uploaded Excel list, for people who do not know Deal360 yet.
+export const fetchUnknownLeads = (token) => request('/admin/crm/unknown-leads', { token });
+
+export const importUnknownLeads = (token, listName, rows) =>
+  request('/admin/crm/unknown-leads/import', { method: 'POST', body: { listName, rows }, token });
+
+export const updateUnknownLead = (token, phone, changes) =>
+  request(`/admin/crm/unknown-leads/${encodeURIComponent(phone)}`, { method: 'PATCH', body: changes, token });
+
+// Mobile numbers that are not on WhatsApp, for known and unknown leads.
+export const fetchNoWhatsApp = (token) => request('/admin/crm/no-whatsapp', { token });
+
+export const setNoWhatsApp = (token, phone, marked) =>
+  request(`/admin/crm/no-whatsapp/${encodeURIComponent(phone)}`, { method: marked ? 'PUT' : 'DELETE', token });

@@ -56,6 +56,7 @@ export { default as StorefrontWebsiteRequestsPage } from './StorefrontWebsiteReq
 export { default as WaitlistLeadsPage } from './WaitlistLeadsPage';
 export { default as Top20LeadsPage } from './Top20LeadsPage';
 export { default as MetaLeadsPage } from './MetaLeadsPage';
+export { default as CrmPage } from './CrmPage';
 export { default as WebsiteCmsPage } from './WebsiteCmsPage';
 export { default as BlogPage } from './BlogPage';
 export { default as LeadManagementPage } from './LeadManagementPage';

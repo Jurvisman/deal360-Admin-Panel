@@ -61,3 +61,19 @@
 .t20l-box li{padding:8px 0;border-bottom:1px solid #F1F5F9}
 .t20l-box li>span{display:inline-block;width:calc(100% - 80px);vertical-align:top}
 .t20l-box li em{float:right;font-style:normal;font-weight:600;font-size:14px}
+
+/* WhatsApp messages to a shop */
+.t20w-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:36px;padding:0 13px;border:1px solid #08734A;border-radius:9px;background:#08734A;color:#fff;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
+.t20w-btn.is-plain{border-color:#CBD5E1;background:#fff;color:#0F172A}
+.t20w-btn svg{width:17px;height:17px}
+.t20w-cell span{display:block;color:#475569;font-size:12.5px;line-height:1.45;white-space:nowrap}
+.t20w-cell .t20w-btn{margin-bottom:5px}
+.t20w-cell b{color:#047857;font-weight:600}
+.t20w-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.t20w-card{margin-top:11px;padding:12px 14px;border:1px solid #E2E8F0;border-radius:13px}
+.t20w-card>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.t20w-card p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin:9px 0 0;color:#0F172A;font-size:13.5px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.t20w-change{display:block;min-height:40px;margin:10px auto 0;border:0;background:none;color:#5B34E8;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.t20w-edit{display:block;font-size:14px;font-weight:600}
+.t20w-edit .ml-text{margin-top:6px;font-weight:400}
+.t20l-act button.t20w-open{background:#08734A;color:#fff}

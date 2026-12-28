@@ -1,0 +1,101 @@
+/*
+ * The frame of the admin panel: menu, top bar, phone bar, and the colours all pages share.
+ * Loaded last, so its colours win over the older ones in App.css and common.css.
+ */
+.admin-shell-gsc {
+  --gsc-shell: #F6F5FA;
+  --gsc-stage: #F6F5FA;
+  --gsc-stage-border: #E7E5EF;
+  --gsc-primary: #5B34E6;
+  --gsc-primary-dark: #4826C4;
+  --gsc-primary-soft: #EDE9FE;
+  --gsc-primary-border: rgba(91, 52, 230, 0.32);
+  --gsc-text: #17122B;
+  --gsc-muted: #68647C;
+  --gsc-border: #E7E5EF;
+  --gsc-border-strong: #D8D5E3;
+  --accent: #5B34E6;
+  --accent-strong: #4826C4;
+  --ink: #17122B;
+  --muted: #68647C;
+  --line: #E7E5EF;
+  --d-ink: #17122B;
+  --d-text: #454058;
+  --d-soft: #68647C;
+  --d-line: #E7E5EF;
+  --d-radius: 10px;
+  --side: 232px;
+}
+.admin-shell-gsc.is-narrow { --side: 72px; }
+.admin-shell-gsc.is-small { --side: 0px; }
+
+/* ---------- Menu ---------- */
+.nav-side { position: fixed; inset: 0 auto 0 0; z-index: 40; display: flex; flex-direction: column; width: var(--side); padding: 14px 12px; border-right: 1px solid var(--d-line); background: #fff; }
+.nav-side nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.nav-logo { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 14px; padding-left: 10px; }
+.is-narrow .nav-logo { justify-content: center; padding: 0; }
+.nav-logo img { display: block; }
+.nav-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; margin-bottom: 2px; padding: 0 12px; border: 0; border-radius: 11px; background: none; color: var(--d-text); font-size: 14.5px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.nav-item > span { flex: 1; }
+.nav-item > svg { flex: none; }
+.nav-item i { display: grid; transition: transform 0.15s; }
+.nav-item i.is-open { transform: rotate(180deg); }
+.nav-item:hover { background: #F4F2FA; }
+.nav-item.active { background: var(--gsc-primary-soft); color: var(--gsc-primary); }
+.is-narrow .nav-item { justify-content: center; padding: 0; }
+.nav-sub { margin: 2px 0 8px 21px; padding-left: 12px; border-left: 1px solid var(--d-line); }
+.nav-sub a { display: flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: 9px; color: var(--d-soft); font-size: 13.5px; font-weight: 500; text-decoration: none; }
+.nav-sub a:hover { background: #F4F2FA; color: var(--d-ink); }
+.nav-sub a.active { color: var(--gsc-primary); font-weight: 700; }
+.nav-logout { margin: 10px 0 0; }
+
+/* ---------- Top bar ---------- */
+.admin-shell-gsc .admin-main-shell { padding-left: var(--side); transition: none; }
+.nav-top { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 24px; border-bottom: 1px solid var(--d-line); background: #fff; }
+.nav-title { flex: 1; min-width: 0; }
+.nav-title b { display: block; overflow: hidden; color: var(--d-ink); font-size: 18px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.nav-title img { display: block; }
+.nav-round { display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 11px; background: none; color: var(--d-text); cursor: pointer; }
+.nav-round:hover { background: #F4F2FA; }
+
+.nav-search { position: relative; flex: 0 1 380px; }
+.nav-search > svg { position: absolute; top: 11px; left: 12px; color: var(--d-soft); pointer-events: none; }
+.admin-shell-gsc .nav-search input { width: 100%; height: 40px; padding: 0 12px 0 38px; border: 1px solid var(--d-line); border-radius: 11px; background: #F6F5FA; color: var(--d-ink); font-size: 14px; }
+.nav-search input::placeholder { color: var(--d-soft); }
+.nav-search ul { position: absolute; top: 46px; right: 0; left: 0; margin: 0; padding: 6px; border: 1px solid var(--d-line); border-radius: 12px; background: #fff; box-shadow: 0 12px 32px rgba(23, 18, 43, 0.14); list-style: none; }
+.nav-search li button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--d-ink); font-size: 14px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.nav-search li button.is-at { background: var(--gsc-primary-soft); }
+.nav-search small, .nav-search-none { color: var(--d-soft); font-size: 12.5px; }
+.nav-search-none { padding: 10px; }
+
+/* ---------- Page ---------- */
+.admin-shell-gsc .admin-main { padding: 20px 24px 24px; background: var(--gsc-stage); }
+.admin-shell-gsc .admin-stage { min-height: 0; padding: 0; background: none; }
+
+/* One flat look for every box. */
+.admin-shell-gsc .admin-content :is(.panel, .stat-card, .rev-stat-card, .biz-stat-card, .subscription-coupon-stat, .datatable-unified-container) { box-shadow: none; }
+.admin-shell-gsc .admin-content :is(.stat-card, .rev-stat-card, .subscription-coupon-stat) { border: 1px solid var(--d-line); }
+.admin-shell-gsc .datatable-unified-container { border-color: var(--d-line); }
+
+/* ---------- Tablet and phone ---------- */
+.nav-shade { position: fixed; inset: 0; z-index: 39; border: 0; background: rgba(23, 18, 43, 0.45); }
+.is-small .nav-side { z-index: 60; width: min(300px, 86vw); }
+.is-small .nav-shade { z-index: 59; }
+.is-small .nav-item { min-height: 46px; }
+.is-small .nav-sub a { min-height: 42px; font-size: 14.5px; }
+.is-small .nav-top { min-height: 56px; padding: 0 8px 0 16px; border-bottom: 0; }
+.is-small .nav-search { flex: 1; }
+.admin-shell-gsc.is-small .nav-search input { font-size: 16px; }
+.nav-tabs { position: relative; display: flex; gap: 8px; padding: 4px 16px 12px; overflow-x: auto; background: #fff; scrollbar-width: none; }
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tabs a { flex: none; display: flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--d-line); border-radius: 10px; color: var(--d-text); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.nav-tabs a.active { border-color: var(--d-ink); background: var(--d-ink); color: #fff; }
+.admin-shell-gsc.is-small .admin-main { padding: 14px 12px calc(84px + env(safe-area-inset-bottom)); }
+.nav-bar { position: fixed; right: 0; bottom: 0; left: 0; z-index: 30; display: flex; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--d-line); background: #fff; }
+.nav-bar > * { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 50px; padding: 0; border: 0; background: none; color: var(--d-soft); font-size: 11.5px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.nav-bar .active { color: var(--gsc-primary); }
+
+@media (max-width: 720px) {
+  /* Number cards: two in a row, also where a page writes its own columns. */
+  .admin-shell-gsc .admin-content :is(.stat-grid, .subscription-coupon-metrics) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+}
