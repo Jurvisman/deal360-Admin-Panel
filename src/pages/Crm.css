@@ -8,6 +8,7 @@
 .crm-from .is-paid{border-color:#047857;background:#047857;color:#fff}
 .ml-card .crm-from{margin-top:9px}
 .t20l-chip.DEMO_SCHEDULED{background:#EDE9FE;color:#5B21B6}
+.t20l-chip.NO_ANSWER{background:#FFEDD5;color:#9A3412}
 .t20l-chip.SETUP_IN_PROGRESS{background:#E0F2FE;color:#075985}
 .ml-page .crm-note{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ml-page td .ml-card-reach{display:flex;margin:0}
@@ -30,3 +31,35 @@
   .crm-tabs button{flex:1 0 auto;padding:0 6px;font-size:13.5px}
   .crm-tabs span{margin-left:4px}
 }
+
+/* Known and unknown leads */
+.crm-lists{display:grid;grid-template-columns:repeat(2,minmax(0,280px));gap:10px;margin-bottom:12px}
+.crm-lists button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 16px;border:1px solid #CBD5E1;border-radius:13px;background:#fff;color:#0F172A;font:inherit;text-align:left;cursor:pointer}
+.crm-lists b{font-size:15.5px}
+.crm-lists span{font-size:15.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.crm-lists small{grid-column:1/-1;color:#64748B;font-size:12.5px}
+.crm-lists button[aria-pressed=true]{border-color:#6345ED;background:#F5F2FF;color:#4F35C3;box-shadow:inset 0 0 0 1px #6345ED}
+.crm-list{display:block;max-width:180px;color:#475569;overflow-wrap:anywhere}
+.crm-file{position:relative;display:inline-block;padding:9px 16px;font-size:14px;white-space:nowrap}
+.crm-file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.crm-file:focus-within{outline:2px solid #17132B;outline-offset:2px}
+.crm-file.is-busy{opacity:.6}
+.ml-card-reach em{align-self:center;color:#B91C1C;font-size:13px;font-style:normal;font-weight:600;white-space:nowrap}
+.crm-peek{margin:0 0 16px;padding:0;list-style:none}
+.crm-peek li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:9px 0;border-top:1px solid #E5E7EB;font-size:14.5px}
+.crm-peek b,.crm-peek small{grid-column:1;overflow-wrap:anywhere}
+.crm-peek span{grid-column:2;grid-row:1;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.crm-lists{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.crm-lists button{padding:10px 12px}.crm-lists b,.crm-lists span{font-size:14.5px}}
+
+/* Phone card: call and WhatsApp are small icons next to the name */
+.ml-card-head .is-icons{display:flex;flex:none;gap:6px;margin:0}
+.ml-card-head .is-icons a{width:40px;min-height:40px}
+.crm-seen{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px}
+.crm-seen span{color:#334155;font-size:14px;font-variant-numeric:tabular-nums}
+.t20l .crm-seen :is(small,b){display:block;margin-top:2px}
+.crm-seen small{color:#64748B;font-size:12.5px}
+.crm-seen b{color:#B91C1C;font-weight:600}
+.crm-seen>div{flex:1;min-width:0}
+.crm-seen button{flex:none;min-height:36px;padding:0 4px;border:0;background:none;color:#4F35C3;font:inherit;font-weight:600;cursor:pointer}
+.ml-page .crm-stop{color:#B91C1C;font-size:13px;font-weight:600}
+.ml-page .product-table-action-dropdown{scroll-margin:12px 0 90px}

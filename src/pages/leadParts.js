@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { importMetaLeads } from '../services/adminApi';
 import { decodeFile, isAdReport, readLeads } from './metaLeadFile';
 
-export const STATUSES = { NEW: 'New', WHATSAPP_SENT: 'WhatsApp sent', CALLED: 'Called', FOLLOW_UP: 'Follow up', DEMO_SCHEDULED: 'Demo fixed', SETUP_IN_PROGRESS: 'Setup going on', DONE: 'Done', NOT_INTERESTED: 'Not interested' };
+export const STATUSES = { NEW: 'New', WHATSAPP_SENT: 'WhatsApp sent', NO_ANSWER: 'Call not received', CALLED: 'Called', FOLLOW_UP: 'Follow up', DEMO_SCHEDULED: 'Demo fixed', SETUP_IN_PROGRESS: 'Setup going on', DONE: 'Done', NOT_INTERESTED: 'Not interested' };
 const MESSAGE_KEY = 'deal360_meta_lead_message'; // kept in this browser only
 
 const DEFAULT_MESSAGE = `નમસ્તે {name},
@@ -23,17 +23,37 @@ https://www.thedeal360.com/top20
 
 ટીમ Deal360`;
 
-export const savedMessage = () => {
+// For people from an uploaded list, who never heard of Deal360.
+const UNKNOWN_KEY = 'deal360_unknown_lead_message';
+const FIRST_UNKNOWN = `નમસ્તે {name},
+
+અમે Deal360 ટીમ છીએ.
+
+Deal360 દુકાનદારો માટેની મોબાઇલ એપ છે. તેમાં બિલિંગ, સ્ટોક અને ઓનલાઇન ઓર્ડર એક જ જગ્યાએ મેનેજ થાય છે.
+
+45 સેકન્ડનો વિડિયો જુઓ:
+https://www.thedeal360.com/d360/reels/owners.mp4
+
+વધુ જાણવું હોય તો "હા" લખીને જવાબ આપો.
+વેબસાઇટ: https://www.thedeal360.com
+
+મેસેજ ન જોઈતા હોય તો "ના" લખો, અમે ફરી મેસેજ નહીં કરીએ.
+
+ટીમ Deal360`;
+
+const firstMessage = (unknown) => (unknown ? FIRST_UNKNOWN : DEFAULT_MESSAGE);
+export const savedMessage = (unknown = false) => {
   try {
-    return localStorage.getItem(MESSAGE_KEY) || DEFAULT_MESSAGE;
+    return localStorage.getItem(unknown ? UNKNOWN_KEY : MESSAGE_KEY) || firstMessage(unknown);
   } catch {
-    return DEFAULT_MESSAGE;
+    return firstMessage(unknown);
   }
 };
 
 export const dateText = (value) => (value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 export const dateTimeText = (value) => (value ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 export const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd, local time
+export const tomorrow = () => { const day = new Date(); day.setDate(day.getDate() + 1); return day.toLocaleDateString('en-CA'); };
 export const isLate = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn < today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
 export const isDue = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn <= today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
 const fill = (message, lead) => message.replace(/ ?\{name\}/g, lead.name ? ` ${lead.name}` : '').trim();
@@ -65,7 +85,7 @@ export const Dialog = ({ label, className, onClose, children }) => {
 };
 
 /** The text that is already typed when WhatsApp opens. */
-export const MessageBox = ({ message, onSave, onClose }) => {
+export const MessageBox = ({ message, unknown = false, onSave, onClose }) => {
   const [text, setText] = useState(message);
   return (
     <Dialog label="WhatsApp message" className="t20l-box" onClose={onClose}>
@@ -73,16 +93,16 @@ export const MessageBox = ({ message, onSave, onClose }) => {
       <p className="ml-hint">{'{name}'} becomes the name of the lead. The message is saved on this computer.</p>
       <textarea className="ml-text" rows={14} value={text} onChange={(e) => setText(e.target.value)} aria-label="Message" />
       <div className="t20l-result-act">
-        <button type="button" className="t20l-plain" onClick={() => setText(DEFAULT_MESSAGE)}>Use first message</button>
+        <button type="button" className="t20l-plain" onClick={() => setText(firstMessage(unknown))}>Use first message</button>
         <button type="button" className="t20l-main" disabled={!text.trim()} onClick={() => onSave(text.trim())}>Save</button>
       </div>
     </Dialog>
   );
 };
 
-export const keepMessage = (text) => {
+export const keepMessage = (text, unknown = false) => {
   try {
-    localStorage.setItem(MESSAGE_KEY, text);
+    localStorage.setItem(unknown ? UNKNOWN_KEY : MESSAGE_KEY, text);
     return { type: 'success', text: 'The message is saved.' };
   } catch {
     return { type: 'error', text: 'This browser could not save the message. It works until you close the page.' };

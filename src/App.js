@@ -67,206 +67,12 @@ import {
 import { fetchMyPermissions } from './services/adminApi';
 import { PermissionsContext } from './shared/permissions';
 import './App.css';
-import './styles/AdminShellGsc.css';
 import './styles/DatatableGsc.css';
 import './styles/common.css';
-
-const ICONS = {
-  dashboard: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M4 4h7v7H4V4Zm9 0h7v4h-7V4ZM4 13h7v7H4v-7Zm9-2h7v9h-7v-9Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  users: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M8 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8.5-2.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6ZM2.5 20a5.5 5.5 0 0 1 11 0v1h-11v-1Zm12 1v-1a7 7 0 0 0-1.2-3.9 5 5 0 0 1 8.2 3.9v1h-7Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  employee: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM4 19a8 8 0 1 1 16 0v2H4v-2Zm16-8h-2V9h-2V7h2V5h2v2h2v2h-2v2Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  business: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M4 20V7.5L12 4l8 3.5V20h-2v-2H6v2H4Zm4-4h2v-2H8v2Zm0-4h2v-2H8v2Zm6 4h2v-2h-2v2Zm0-4h2v-2h-2v2Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  catalog: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 6h7v6H4V6Zm9 0h7v4h-7V6ZM4 14h7v4H4v-4Zm9-2h7v6h-7v-6Z" fill="currentColor" />
-    </svg>
-  ),
-  attributes: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M4 5h6v6H4V5Zm10 0h6v6h-6V5ZM4 13h6v6H4v-6Zm9 2h7v2h-7v-2Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  services: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8Zm-1-13h2v6h-2V7Zm0 8h2v2h-2v-2Z" fill="currentColor" />
-    </svg>
-  ),
-  products: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M7 4h10l2 4H5l2-4Zm-2 6h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9Zm5 2v2h4v-2h-4Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  inquiryConfig: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 3 4 7v6c0 4.4 3 7.6 8 9 5-1.4 8-4.6 8-9V7l-8-4Zm-1 6h2v5h-2V9Zm0 6h2v2h-2v-2Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  inquiryReport: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 4h14v16H5V4Zm3 4h8v2H8V8Zm0 4h8v2H8v-2Zm0 4h5v2H8v-2Z" fill="currentColor" />
-    </svg>
-  ),
-  subOverview: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M4 5h16v4H4V5Zm0 6h7v8H4v-8Zm9 0h7v8h-7v-8Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  subFeatures: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 3 3 7l9 4 9-4-9-4Zm9 6v8l-9 4-9-4V9l9 4 9-4Z" fill="currentColor" />
-    </svg>
-  ),
-  subPlans: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 4h12v4H6V4Zm-2 6h16v10H4V10Zm4 2v6h2v-6H8Zm6 0v6h2v-6h-2Z" fill="currentColor" />
-    </svg>
-  ),
-  subAssignments: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M7 4h10v3H7V4Zm-3 5h16v11H4V9Zm4 2v2h8v-2H8Zm0 4v2h5v-2H8Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  advertisement: (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-      <path d="M4 11v7h2v-3h2l5 3V6l-5 3H4v2Zm11-4c2.76 0 5 2.24 5 5s-2.24 5-5 5v-2c1.66 0 3-1.34 3-3s-1.34-3-3-3V7Z"/>
-    </svg>
-  ),
-  appConfig: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 4a2 2 0 0 1 2 2v1.1a6.8 6.8 0 0 1 1.9.8l.8-.8a2 2 0 1 1 2.8 2.8l-.8.8c.3.6.6 1.2.8 1.9H20a2 2 0 1 1 0 4h-1.1a6.8 6.8 0 0 1-.8 1.9l.8.8a2 2 0 1 1-2.8 2.8l-.8-.8c-.6.3-1.2.6-1.9.8V20a2 2 0 1 1-4 0v-1.1a6.8 6.8 0 0 1-1.9-.8l-.8.8a2 2 0 1 1-2.8-2.8l.8-.8a6.8 6.8 0 0 1-.8-1.9H4a2 2 0 1 1 0-4h1.1c.2-.7.5-1.3.8-1.9l-.8-.8a2 2 0 1 1 2.8-2.8l.8.8c.6-.3 1.2-.6 1.9-.8V6a2 2 0 0 1 2-2Zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  settingsRole: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm1 5v4h3v2h-3v3h-2v-3H8v-2h3V7h2Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  timezones: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Zm1-13h-2v6l4.8 2.8 1-1.7-3.8-2.2V7Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  disputes: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 2a9 9 0 0 0-9 9c0 3.9 2.5 7.3 6.1 8.5l2.4 2.6c.3.3.9.1.9-.3v-2.1h1.6a9 9 0 0 0 0-18Zm-3 8h6v2H9v-2Zm0-3h6v2H9V7Zm0 6h4v2H9v-2Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  returns: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7V3Zm1 4v4l3 2-1 1.7-4-2.4V7h2Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  revenue: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M3 3v18h18v-2H5V3H3Zm14 4-4 4 4 4 2-2-2-2 2-2-2-2Zm-6 2L5 13v2l6 2 6-4v-2l-6-2Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  support: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm1 17h-2v-2h2v2Zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25Z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-  orders: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"
-        fill="currentColor"
-      />
-    </svg>
-  ),
-};
-
-const NAV_TONES = {
-  dashboard: { base: '#4F46E5', soft: 'rgba(79, 70, 229, 0.14)', shadow: 'rgba(79, 70, 229, 0.35)' },
-  users: { base: '#16A34A', soft: 'rgba(22, 163, 74, 0.16)', shadow: 'rgba(22, 163, 74, 0.3)' },
-  business: { base: '#417914', soft: 'rgba(65, 121, 20, 0.16)', shadow: 'rgba(65, 121, 20, 0.28)' },
-  employee: { base: '#0EA5E9', soft: 'rgba(14, 165, 233, 0.16)', shadow: 'rgba(14, 165, 233, 0.3)' },
-  catalog: { base: '#F59E0B', soft: 'rgba(245, 158, 11, 0.16)', shadow: 'rgba(245, 158, 11, 0.3)' },
-  fields: { base: '#8B5CF6', soft: 'rgba(139, 92, 246, 0.16)', shadow: 'rgba(139, 92, 246, 0.3)' },
-  products: { base: '#14B8A6', soft: 'rgba(20, 184, 166, 0.16)', shadow: 'rgba(20, 184, 166, 0.3)' },
-  services: { base: '#6366F1', soft: 'rgba(99, 102, 241, 0.16)', shadow: 'rgba(99, 102, 241, 0.3)' },
-  inquiryConfig: { base: '#F97316', soft: 'rgba(249, 115, 22, 0.16)', shadow: 'rgba(249, 115, 22, 0.3)' },
-  inquiryReport: { base: '#EF4444', soft: 'rgba(239, 68, 68, 0.16)', shadow: 'rgba(239, 68, 68, 0.3)' },
-  subOverview: { base: '#3B82F6', soft: 'rgba(59, 130, 246, 0.16)', shadow: 'rgba(59, 130, 246, 0.3)' },
-  subFeatures: { base: '#10B981', soft: 'rgba(16, 185, 129, 0.16)', shadow: 'rgba(16, 185, 129, 0.3)' },
-  subPlans: { base: '#A855F7', soft: 'rgba(168, 85, 247, 0.16)', shadow: 'rgba(168, 85, 247, 0.3)' },
-  subAssignments: { base: '#EAB308', soft: 'rgba(234, 179, 8, 0.16)', shadow: 'rgba(234, 179, 8, 0.3)' },
-  appConfig: { base: '#0EA5E9', soft: 'rgba(14, 165, 233, 0.16)', shadow: 'rgba(14, 165, 233, 0.3)' },
-  settingsRole: { base: '#334155', soft: 'rgba(51, 65, 85, 0.14)', shadow: 'rgba(51, 65, 85, 0.3)' },
-  timezones: { base: '#2563EB', soft: 'rgba(37, 99, 235, 0.16)', shadow: 'rgba(37, 99, 235, 0.3)' },
-  disputes: { base: '#EF4444', soft: 'rgba(239, 68, 68, 0.16)', shadow: 'rgba(239, 68, 68, 0.3)' },
-  returns: { base: '#F97316', soft: 'rgba(249, 115, 22, 0.16)', shadow: 'rgba(249, 115, 22, 0.3)' },
-  revenue: { base: '#059669', soft: 'rgba(5, 150, 105, 0.16)', shadow: 'rgba(5, 150, 105, 0.3)' },
-  support: { base: '#7C3AED', soft: 'rgba(124, 58, 237, 0.16)', shadow: 'rgba(124, 58, 237, 0.3)' },
-  orders: { base: '#DC2626', soft: 'rgba(220, 38, 38, 0.16)', shadow: 'rgba(220, 38, 38, 0.3)' },
-};
+import './styles/AdminShell.css';
 
 const DEFAULT_ADMIN_META = {
-  title: 'Dashboard',
+  title: 'Today',
   // subtitle: 'Track core counts and activity across Deal 360.',
 };
 
@@ -721,7 +527,6 @@ function AdminLayout({ navItems, onLogout, token }) {
         navItems={navItems}
         onLogout={onLogout}
         pageTitle={pageMeta.title}
-        pageSubtitle={pageMeta.subtitle}
       >
         <Outlet />
       </AdminShell>
@@ -950,113 +755,93 @@ function AppRoutes() {
     };
   }, [authToken]);
 
+  // Nine groups. A page that is not here still opens by its address.
   const allNavItems = useMemo(
     () => [
       {
         title: 'Menu',
         items: [
-          { path: '/admin/dashboard', label: 'Dashboard', icon: ICONS.dashboard, tone: NAV_TONES.dashboard },
-          { path: '/admin/users', label: 'User', icon: ICONS.users, tone: NAV_TONES.users, exact: true },
-          { path: '/admin/businesses', label: 'Business', icon: ICONS.business, tone: NAV_TONES.business },
-          { path: '/admin/crm', label: 'CRM', icon: ICONS.users, tone: NAV_TONES.users },
-          { path: '/admin/products', label: 'Product', icon: ICONS.products, tone: NAV_TONES.products },
-          { path: '/admin/services', label: 'Service', icon: ICONS.services, tone: NAV_TONES.services },
+          { key: 'today', path: '/admin/dashboard', label: 'Today', icon: 'home' },
+          { key: 'crm', path: '/admin/crm', label: 'CRM', icon: 'users' },
           {
-            key: 'product-masters-root',
-            label: 'Product Masters',
-            icon: ICONS.catalog,
-            tone: NAV_TONES.catalog,
+            key: 'merchants',
+            label: 'Merchants',
+            icon: 'shop',
             children: [
-              { path: '/admin/catalog-manager/industries', label: 'Industry', icon: ICONS.catalog, tone: NAV_TONES.catalog },
-              { path: '/admin/catalog-manager/main-categories', label: 'Main Category', icon: ICONS.catalog, tone: NAV_TONES.catalog },
-              { path: '/admin/catalog-manager/categories', label: 'Category', icon: ICONS.catalog, tone: NAV_TONES.catalog },
-              { path: '/admin/catalog-manager/collections', label: 'Collections', icon: ICONS.catalog, tone: NAV_TONES.catalog },
-              { path: '/admin/catalog-manager/brands', label: 'Brand Master', icon: ICONS.catalog, tone: NAV_TONES.catalog },
-              { path: '/admin/catalog-manager/sub-categories', label: 'Sub-Category', icon: ICONS.catalog, tone: NAV_TONES.catalog },
-              { path: '/admin/product-attribute', label: 'Reusable Fields', icon: ICONS.attributes, tone: NAV_TONES.fields },
-            ],
-          },
-          { path: '/admin/inquiry/leads', label: 'Lead Management', icon: ICONS.inquiryReport, tone: NAV_TONES.inquiryReport },
-          {
-            key: 'subscription-root',
-            label: 'Subscription',
-            icon: ICONS.subOverview,
-            tone: NAV_TONES.subOverview,
-            children: [
-              { path: '/admin/subscription/features', label: 'Features', icon: ICONS.subFeatures, tone: NAV_TONES.subFeatures },
-              { path: '/admin/subscription/plans', label: 'Plan', icon: ICONS.subPlans, tone: NAV_TONES.subPlans },
-              { path: '/admin/subscription/coupons', label: 'Coupons', icon: ICONS.subAssignments, tone: NAV_TONES.subAssignments },
-              { path: '/admin/growth-coins', label: 'Growth Coins', icon: ICONS.revenue, tone: NAV_TONES.subAssignments },
-              { path: '/admin/erp/shops', label: 'ERP Shops', icon: ICONS.subAssignments, tone: NAV_TONES.subPlans },
-              { path: '/admin/erp/plans', label: 'ERP Plans', icon: ICONS.subPlans, tone: NAV_TONES.subPlans },
+              { path: '/admin/businesses', label: 'Businesses' },
+              { path: '/admin/users', label: 'Users' },
+              { path: '/admin/support/kyc-assistance', label: 'KYC help' },
+              { path: '/admin/erp/shops', label: 'ERP shops' },
             ],
           },
           {
-            key: 'revenue-model-root',
-            label: 'Revenue Model',
-            icon: ICONS.revenue,
-            tone: NAV_TONES.revenue,
-            children: [
-              { path: '/admin/revenue/subscription', label: 'Subscription Revenue', icon: ICONS.revenue, tone: NAV_TONES.revenue },
-              { path: '/admin/revenue/advertisement', label: 'Advertisement Revenue', icon: ICONS.revenue, tone: NAV_TONES.revenue },
-            ],
-          },
-          {
-            key: 'advertisement',
-            label: 'Advertisement',
-            icon: ICONS.advertisement,
-            basePath: '/admin/advertisement',
-            children: [
-              { path: '/admin/advertisement/review', label: 'Ad Review', icon: ICONS.settingsRole, tone: NAV_TONES.settingsRole },
-              { path: '/admin/advertisement/pricing', label: 'Pricing Config', icon: ICONS.attributes, tone: NAV_TONES.fields },
-            ],
-          },
-          { path: '/admin/notifications/broadcast', label: 'Notifications', icon: ICONS.advertisement, tone: NAV_TONES.revenue },
-          { path: '/admin/employees', label: 'Employee', icon: ICONS.employee, tone: NAV_TONES.employee },
-          {
-            key: 'settings-root',
-            label: 'Settings',
-            icon: ICONS.settingsRole,
-            tone: NAV_TONES.settingsRole,
-            children: [
-              { path: '/admin/settings/roles', label: 'Role & Permission', icon: ICONS.settingsRole, tone: NAV_TONES.settingsRole },
-              { path: '/admin/settings/logs', label: 'Audit Logs', icon: ICONS.settingsRole, tone: NAV_TONES.settingsRole },
-              { path: '/admin/settings/app-visibility', label: 'App Visibility', icon: ICONS.appConfig, tone: NAV_TONES.appConfig },
-            ],
-          },
-          { path: '/admin/app-config', label: 'CMS', icon: ICONS.appConfig, tone: NAV_TONES.appConfig },
-          { path: '/admin/website-cms', label: 'Website CMS', icon: ICONS.appConfig, tone: NAV_TONES.appConfig },
-          { path: '/admin/blog', label: 'Blog', icon: ICONS.appConfig, tone: NAV_TONES.appConfig },
-          {
-            key: 'location-root',
-            label: 'Location',
-            icon: ICONS.timezones,
-            tone: NAV_TONES.timezones,
-            children: [{ path: '/admin/timezones', label: 'Timezone', icon: ICONS.timezones, tone: NAV_TONES.timezones }],
-          },
-          {
-            key: 'orders-root',
+            key: 'orders',
             label: 'Orders',
-            icon: ICONS.orders,
-            tone: NAV_TONES.orders,
+            icon: 'cart',
             children: [
-              { path: '/admin/orders/purchase', label: 'Purchase Orders', icon: ICONS.orders, tone: NAV_TONES.orders },
-              { path: '/admin/orders/sales', label: 'Sales Orders', icon: ICONS.orders, tone: NAV_TONES.orders },
-              { path: '/admin/orders/payouts', label: 'Escrow Payouts', icon: ICONS.revenue, tone: NAV_TONES.orders },
-              { path: '/admin/orders/disputes', label: 'Order Disputes', icon: ICONS.disputes, tone: NAV_TONES.orders },
-              { path: '/admin/orders/returns', label: 'Order Returns', icon: ICONS.returns, tone: NAV_TONES.orders },
-              { path: '/admin/orders/reviews', label: 'Review Moderation', icon: ICONS.settingsRole, tone: NAV_TONES.orders },
+              { path: '/admin/inquiry/leads', label: 'Buyer leads' },
+              { path: '/admin/orders/returns', label: 'Returns' },
+              { path: '/admin/orders/disputes', label: 'Disputes' },
+              { path: '/admin/orders/purchase', label: 'Purchase orders' },
+              { path: '/admin/orders/sales', label: 'Sales orders' },
+              { path: '/admin/orders/reviews', label: 'Reviews' },
             ],
           },
           {
-            key: 'support-root',
-            label: 'Support',
-            icon: ICONS.support,
-            tone: NAV_TONES.support,
+            key: 'catalog',
+            label: 'Catalog',
+            icon: 'box',
             children: [
-              { path: '/admin/support', label: 'Tickets', icon: ICONS.support, tone: NAV_TONES.support },
-              { path: '/admin/support/kyc-assistance', label: 'KYC Assistance', icon: ICONS.support, tone: NAV_TONES.support },
-              // Waitlist, website and Meta leads are in the CRM now. Their old pages still open by address.
+              { path: '/admin/products', label: 'Products' },
+              { path: '/admin/services', label: 'Services' },
+              { path: '/admin/catalog-manager/industries', label: 'Industries' },
+              { path: '/admin/catalog-manager/main-categories', label: 'Main categories' },
+              { path: '/admin/catalog-manager/categories', label: 'Categories' },
+              { path: '/admin/catalog-manager/sub-categories', label: 'Sub-categories' },
+              { path: '/admin/catalog-manager/collections', label: 'Collections' },
+              { path: '/admin/catalog-manager/brands', label: 'Brands' },
+              { path: '/admin/product-attribute', label: 'Product fields' },
+            ],
+          },
+          {
+            key: 'money',
+            label: 'Money',
+            icon: 'money',
+            children: [
+              { path: '/admin/revenue/subscription', label: 'Plan income' },
+              { path: '/admin/revenue/advertisement', label: 'Ad income' },
+              { path: '/admin/orders/payouts', label: 'Payouts' },
+              { path: '/admin/subscription/plans', label: 'Plans' },
+              { path: '/admin/subscription/features', label: 'Plan features' },
+              { path: '/admin/erp/plans', label: 'ERP plans' },
+              { path: '/admin/subscription/coupons', label: 'Coupons' },
+              { path: '/admin/growth-coins', label: 'Growth coins' },
+            ],
+          },
+          {
+            key: 'marketing',
+            label: 'Marketing',
+            icon: 'horn',
+            children: [
+              { path: '/admin/notifications/broadcast', label: 'Notifications' },
+              { path: '/admin/advertisement/review', label: 'Check ads' },
+              { path: '/admin/advertisement/pricing', label: 'Ad prices' },
+              { path: '/admin/blog', label: 'Blog' },
+              { path: '/admin/app-config', label: 'App pages' },
+              { path: '/admin/website-cms', label: 'Website pages' },
+            ],
+          },
+          { key: 'support', path: '/admin/support', label: 'Support', icon: 'help' },
+          {
+            key: 'settings',
+            label: 'Settings',
+            icon: 'gear',
+            children: [
+              { path: '/admin/employees', label: 'Employees' },
+              { path: '/admin/settings/roles', label: 'Roles' },
+              { path: '/admin/settings/app-visibility', label: 'App visibility' },
+              { path: '/admin/timezones', label: 'Timezones' },
+              { path: '/admin/settings/logs', label: 'Activity log' },
             ],
           },
         ],
@@ -1244,7 +1029,11 @@ function AppRoutes() {
               isAllowed={canAccessPath('/admin/dashboard')}
               fallbackPath={routeFallbackPath}
             >
-              <AdminDashboardPage token={authToken} />
+              <AdminDashboardPage
+                token={authToken}
+                canSee={canAccessPath}
+                canEditLeads={['ADMIN_TOP20_UPDATE', 'ADMIN_WAITLIST_UPDATE'].every((code) => allowedActionCodes.has(code))}
+              />
             </PermissionGate>
           }
         />

@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CrmPage from './CrmPage';
+import { fetchNoWhatsApp, setNoWhatsApp } from '../services/adminApi';
 import { MemoryRouter } from 'react-router-dom';
-import { announceTop20Winners, fetchCrmLeads, fetchTop20Contest, fetchTop20Leads, fetchTop20VoteCounts, fetchTop20Votes, updateCrmLead, updateTop20Lead } from '../services/adminApi';
+import { announceTop20Winners, fetchCrmLeads, fetchTop20Contest, fetchTop20Leads, fetchTop20VoteCounts, fetchTop20Votes, fetchUnknownLeads, importUnknownLeads, updateCrmLead, updateTop20Lead, updateUnknownLead } from '../services/adminApi';
 
-jest.mock('../services/adminApi', () => ({ fetchCrmLeads: jest.fn(), updateCrmLead: jest.fn(), importMetaLeads: jest.fn(),
+jest.mock('../services/adminApi', () => ({ fetchNoWhatsApp: jest.fn(), setNoWhatsApp: jest.fn(), fetchCrmLeads: jest.fn(), updateCrmLead: jest.fn(), importMetaLeads: jest.fn(),
   announceTop20Winners: jest.fn(), fetchTop20Contest: jest.fn(), fetchTop20Leads: jest.fn(), fetchTop20VoteCounts: jest.fn(), fetchTop20Votes: jest.fn(),
-  hideTop20Winners: jest.fn(), setTop20VoteCounted: jest.fn(), updateTop20Lead: jest.fn() }));
+  hideTop20Winners: jest.fn(), setTop20VoteCounted: jest.fn(), updateTop20Lead: jest.fn(), fetchUnknownLeads: jest.fn(), importUnknownLeads: jest.fn(), updateUnknownLead: jest.fn() }));
 
 const visit = (source, what, details = '') => ({ source, what, at: '2026-12-25T10:00:00', details });
 const LEADS = [
@@ -20,6 +21,9 @@ const SHOPS = [
 const show = (props) => render(<MemoryRouter><CrmPage token="t" canEdit canUpload canEditContest {...props} /></MemoryRouter>);
 
 beforeEach(() => {
+  fetchNoWhatsApp.mockResolvedValue({ data: [] });
+  setNoWhatsApp.mockResolvedValue({});
+  fetchUnknownLeads.mockResolvedValue({ data: [] });
   fetchTop20Leads.mockResolvedValue({ data: SHOPS });
   fetchTop20VoteCounts.mockResolvedValue({ data: { 5: 45 } });
   fetchTop20Votes.mockResolvedValue({ data: [] });
@@ -60,6 +64,40 @@ test('someone who bought does not get the message that sells the plan', async ()
   fireEvent.click(screen.getByText('Patel Dairy'));
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   expect(screen.queryByText('Upload CSV')).toBeNull();
+});
+
+test('one tap marks a number that is not on WhatsApp, and undo brings it back', async () => {
+  fetchCrmLeads.mockResolvedValue({ data: [{ ...LEADS[0], status: 'WHATSAPP_SENT' }] });
+  show();
+  fireEvent.click(await screen.findByText('Ganesh Kirana'));
+  const box = within(screen.getByRole('dialog'));
+  await act(async () => { fireEvent.click(box.getByRole('button', { name: 'No WhatsApp?' })); });
+  expect(setNoWhatsApp).toHaveBeenCalledWith('t', '9800000001', true);
+  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'NEW' });
+  expect(screen.queryByRole('link', { name: 'WhatsApp Ganesh Kirana' })).toBeNull();
+  await act(async () => { fireEvent.click(box.getByRole('button', { name: 'Undo' })); });
+  expect(setNoWhatsApp).toHaveBeenLastCalledWith('t', '9800000001', false);
+  expect(screen.getAllByRole('link', { name: 'WhatsApp Ganesh Kirana' }).length).toBeGreaterThan(0);
+});
+
+test('a call that was not received comes back the next day', async () => {
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+  show();
+  fireEvent.click(await screen.findByText('Ganesh Kirana'));
+  const box = within(screen.getByRole('dialog'));
+  fireEvent.change(box.getByLabelText('Status'), { target: { value: 'NO_ANSWER' } });
+  expect(box.getByLabelText('Next follow-up date').value).toBe(day(1));
+  fireEvent.change(box.getByLabelText('Next follow-up date'), { target: { value: day(3) } });
+  await act(async () => { fireEvent.click(box.getByRole('button', { name: 'Save' })); });
+  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'NO_ANSWER', nextFollowUpOn: day(3), assignedTo: '', notes: '' });
+  expect(await screen.findByText('Call not received', { selector: '.t20l-chip' })).toBeTruthy();
+});
+
+test('an old server without the marks still shows the leads', async () => {
+  fetchNoWhatsApp.mockRejectedValue(new Error('401'));
+  show();
+  expect(await screen.findByText('Ganesh Kirana')).toBeTruthy();
+  expect(await screen.findByText('Top 20, 45 votes')).toBeTruthy();
 });
 
 test('a contest shop has its votes on the card', async () => {
@@ -153,5 +191,57 @@ describe('WhatsApp messages of the Top 20 tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(textOf(screen.getByRole('link', { name: 'Send: Vote guide' }))).toMatch(/^Vote here https:.*ganesh$/);
     expect(localStorage.getItem('deal360_top20_messages')).toContain('Vote here');
+  });
+});
+
+describe('unknown leads', () => {
+  const LIST = [
+    { phone: '9700000001', shopName: 'Om Medical', city: 'Nikol', listName: 'shops.xlsx', status: 'NEW', createdAt: '2026-12-27T10:00:00' },
+    { phone: '9700000002', name: 'Said no', listName: 'shops.xlsx', status: 'NOT_INTERESTED', createdAt: '2026-12-27T10:00:00' },
+  ];
+  const openList = async () => {
+    fetchUnknownLeads.mockResolvedValue({ data: LIST });
+    show();
+    await screen.findByText('Ganesh Kirana');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Unknown leads/ })); });
+  };
+
+  test('are apart from the known ones, with their own message', async () => {
+    updateUnknownLead.mockResolvedValue({ data: { ...LIST[0], whatsappAt: '2026-12-27T11:00:00' } });
+    await openList();
+    expect(screen.queryByText('Ganesh Kirana')).toBeNull();
+    const link = screen.getByRole('link', { name: 'WhatsApp Om Medical' });
+    expect(decodeURIComponent(link.getAttribute('href'))).toContain('નમસ્તે Om Medical');
+    expect(decodeURIComponent(link.getAttribute('href'))).toContain('/reels/owners.mp4');
+    expect(decodeURIComponent(link.getAttribute('href'))).not.toContain('Top 20');
+    await act(async () => { fireEvent.click(link); });
+    expect(updateUnknownLead).toHaveBeenCalledWith('t', '9700000001', { whatsappOpened: 'true' });
+    expect(updateCrmLead).not.toHaveBeenCalled();
+  });
+
+  test('nobody who said no gets a message again', async () => {
+    await openList();
+    expect(screen.getByText('Do not message')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'WhatsApp Said no' })).toBeNull();
+  });
+
+  test('a file is shown first, then saved', async () => {
+    importUnknownLeads.mockResolvedValue({ data: { added: 1, alreadyThere: 0, known: 1, unreadable: 0 } });
+    global.TextDecoder = require('util').TextDecoder;
+    await openList();
+    const bytes = Uint8Array.from(Buffer.from('Shop,Mobile\nNew Shop,9700000003\nGanesh,9800000001\n'));
+    await act(async () => { fireEvent.change(screen.getByLabelText('Upload Excel'), { target: { files: [{ name: 'new.csv', arrayBuffer: async () => bytes.buffer }] } }); });
+    expect(importUnknownLeads).not.toHaveBeenCalled();
+    expect(await screen.findByText('2 numbers found')).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Upload' })); });
+    expect(importUnknownLeads).toHaveBeenCalledWith('t', 'new.csv', [expect.objectContaining({ phone: '9700000003', shopName: 'New Shop' }), expect.objectContaining({ phone: '9800000001' })]);
+    expect(await screen.findByText('1 new number added. 1 left out: they already know Deal360.')).toBeTruthy();
+  });
+
+  test('an old server without this list does not stop the known leads', async () => {
+    fetchUnknownLeads.mockRejectedValue(new Error('down'));
+    show();
+    expect(await screen.findByText('Ganesh Kirana')).toBeTruthy();
+    expect(screen.queryByText('down')).toBeNull();
   });
 });

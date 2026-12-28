@@ -107,7 +107,7 @@ function AppVisibilityPage({ token }) {
 
   return (
     <div className="app-visibility-page">
-      {message.text ? <Banner type={message.type}>{message.text}</Banner> : null}
+      {message.text ? <Banner message={message} /> : null}
 
       <div className="app-visibility-toolbar">
         <div>

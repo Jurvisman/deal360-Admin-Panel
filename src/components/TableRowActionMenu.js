@@ -42,7 +42,13 @@ const ICON_POWER = (
  */
 function TableRowActionMenu({ rowId, openRowId, onToggle, actions }) {
   const menuRef = useRef(null);
+  const listRef = useRef(null);
   const isOpen = openRowId === rowId;
+
+  // A long menu can be cut off by the end of the table: scroll until all of it is visible.
+  useEffect(() => {
+    if (isOpen) listRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -80,7 +86,7 @@ function TableRowActionMenu({ rowId, openRowId, onToggle, actions }) {
         {ICON_MORE}
       </button>
       {isOpen ? (
-        <div className="product-table-action-dropdown">
+        <div className="product-table-action-dropdown" ref={listRef}>
           {actions.map((action, index) => (
             <button
               key={index}

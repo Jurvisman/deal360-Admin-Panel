@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Banner, DataTable, TableRowActionMenu } from '../components';
-import { fetchCrmLeads, fetchTop20Leads, fetchTop20VoteCounts, updateCrmLead } from '../services/adminApi';
+import { fetchCrmLeads, fetchNoWhatsApp, fetchTop20Leads, fetchTop20VoteCounts, fetchUnknownLeads, setNoWhatsApp, updateCrmLead, updateUnknownLead } from '../services/adminApi';
 import { cleanAnswers, shortAnswers } from './metaLeadFile';
 import {
-  Dialog, MessageBox, PhoneIcon, STATUSES, WhatsAppIcon, dateText, dateTimeText, isDue, isLate, keepMessage, savedMessage, today, uploadMetaFile, waLink,
+  Dialog, MessageBox, PhoneIcon, STATUSES, WhatsAppIcon, dateText, dateTimeText, isDue, isLate, keepMessage, savedMessage, today, tomorrow, uploadMetaFile, waLink,
 } from './leadParts';
 import Top20LeadsPage from './Top20LeadsPage';
+import UnknownUpload from './UnknownUpload';
+import { readUnknownLeads } from './unknownLeadFile';
 import './Top20Leads.css';
 import './MetaLeads.css';
 import './Crm.css';
 
 const REFRESH_MS = 60000;
 const SOURCES = { META: 'Meta', WEBSITE: 'Website', APP: 'App' };
+const UNKNOWN = 'UNKNOWN'; // the second list: numbers from Excel, of people who do not know Deal360
 
 const TABS = { ...SOURCES, TOP20: 'Top 20' };
 
@@ -20,18 +23,25 @@ const title = (lead) => lead.shopName || lead.name || lead.phone;
 const subtitle = (lead) => [lead.shopName && lead.name, lead.city].filter(Boolean).join(', ');
 const cameFrom = (lead, source) => !source || lead.visits.some((visit) => visit.source === source);
 // A person who bought a plan gets an empty WhatsApp, not the message that sells it.
-const whatsApp = (lead, message) => waLink(lead, lead.paid ? '' : message);
+const whatsApp = (lead, message) => waLink({ ...lead, name: lead.name || (lead.unknown ? lead.shopName : '') }, lead.paid ? '' : message);
+// A number from a list, in the same form as the other leads.
+const fromList = (lead) => ({ ...lead, unknown: true, lastCameAt: lead.createdAt, visits: [{ source: 'LIST', what: lead.listName || 'Uploaded list', at: lead.createdAt, details: lead.details }] });
 
 // The numbers on top. Each one is also a filter: the list shows exactly the people that were counted.
 const COUNTS = [
   { filter: '', label: 'Total people', test: () => true },
   { filter: 'TODAY', label: 'Came today', test: (lead) => String(lead.lastCameAt || '').slice(0, 10) === today() },
   { filter: 'NOT_CALLED', label: 'Not called yet', test: (lead) => ['NEW', 'WHATSAPP_SENT'].includes(lead.status) },
-  { filter: 'NO_WHATSAPP', label: 'WhatsApp not sent', test: (lead) => lead.status === 'NEW' && !lead.whatsappAt },
+  { filter: 'NO_WHATSAPP', label: 'WhatsApp not sent', test: (lead) => lead.status === 'NEW' && !lead.whatsappAt && !lead.noWhatsApp },
   { filter: 'DUE', label: 'Follow up now', test: isDue, alert: true },
   { filter: 'DONE', label: 'Done', test: (lead) => lead.status === 'DONE' },
 ];
-const matches = (lead, filter) => (COUNTS.find((c) => c.filter === filter)?.test(lead) ?? lead.status === filter);
+const NO_WA = 'NOT_ON_WHATSAPP';
+// "Call not received" can be marked again when the next call is due: it then moves to the next day.
+const canCallAgain = (lead) => !lead.paid && !['DONE', 'NOT_INTERESTED'].includes(lead.status) && (lead.status !== 'NO_ANSWER' || !lead.nextFollowUpOn || isDue(lead));
+// Keeps a later date that was already planned.
+const nextCall = (date) => (date > today() ? date : tomorrow());
+const matches = (lead, filter) => (filter === NO_WA ? lead.noWhatsApp : COUNTS.find((c) => c.filter === filter)?.test(lead) ?? lead.status === filter);
 
 const StatusChip = ({ lead }) => <span className={`t20l-chip ${lead.status}`}>{STATUSES[lead.status] || lead.status}</span>;
 
@@ -49,19 +59,43 @@ const From = ({ lead, shop }) => (
   </span>
 );
 
-const Reach = ({ lead, message, onWhatsApp }) => (
-  <div className="ml-card-reach" onClick={(e) => e.stopPropagation()}>
-    <a href={`tel:+91${lead.phone}`} aria-label={`Call ${title(lead)}`}><PhoneIcon />{lead.phone}</a>
-    <a className="is-wa" href={whatsApp(lead, message)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${title(lead)}`} onClick={() => onWhatsApp(lead)}><WhatsAppIcon /><span>WhatsApp</span></a>
-  </div>
-);
+// iconsOnly: on the card of a phone. The number is then written in the card.
+const Reach = ({ lead, message, onWhatsApp, iconsOnly }) => {
+  const blocked = lead.unknown && lead.status === 'NOT_INTERESTED';
+  return (
+    <div className={`ml-card-reach ${iconsOnly ? 'is-icons' : ''}`} onClick={(e) => e.stopPropagation()}>
+      <a href={`tel:+91${lead.phone}`} aria-label={`Call ${title(lead)}`}><PhoneIcon />{!iconsOnly && lead.phone}</a>
+      {blocked && !iconsOnly && <em>Do not message</em>}
+      {lead.noWhatsApp && !blocked && !iconsOnly && <em>Not on WhatsApp</em>}
+      {!blocked && !lead.noWhatsApp && <a className="is-wa" href={whatsApp(lead, message)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${title(lead)}`} onClick={() => onWhatsApp(lead)}><WhatsAppIcon />{!iconsOnly && <span>WhatsApp</span>}</a>}
+    </div>
+  );
+};
+
+/** When WhatsApp was opened, and one tap to mark a number that is not on WhatsApp. */
+const Seen = ({ lead, onNoWhatsApp, onNoAnswer, showPhone }) => {
+  if (!showPhone && !lead.whatsappAt && !lead.noWhatsApp && !onNoWhatsApp) return null;
+  return (
+    <div className="crm-seen" onClick={(e) => e.stopPropagation()}>
+      <div>
+        {showPhone && <span>{lead.phone}</span>}
+        {lead.noWhatsApp ? showPhone && <b>Not on WhatsApp</b> : lead.whatsappAt && <small>WhatsApp opened {dateTimeText(lead.whatsappAt)}</small>}
+      </div>
+      {onNoAnswer && canCallAgain(lead) && <button type="button" onClick={() => onNoAnswer(lead)}>Not received?</button>}
+      {onNoWhatsApp && <button type="button" onClick={() => onNoWhatsApp(lead)}>{lead.noWhatsApp ? 'Undo' : 'No WhatsApp?'}</button>}
+    </div>
+  );
+};
 
 /** One person: call or WhatsApp, write down what happened, and see every form they sent. */
-const PersonDrawer = ({ lead, message, canEdit, onSave, onWhatsApp, onClose }) => {
+const PersonDrawer = ({ lead, message, canEdit, onSave, onWhatsApp, onNoWhatsApp, onClose }) => {
   const [f, setF] = useState({ status: lead.status, nextFollowUpOn: lead.nextFollowUpOn || '', assignedTo: lead.assignedTo || '', notes: lead.notes || '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const put = (key) => (e) => setF((old) => ({ ...old, [key]: e.target.value }));
+
+  // Shows the date of the next call right away, so it can still be changed.
+  const putStatus = ({ target: { value } }) => setF((old) => ({ ...old, status: value, ...(value === 'NO_ANSWER' && { nextFollowUpOn: nextCall(old.nextFollowUpOn) }) }));
 
   const save = async (e) => {
     e.preventDefault();
@@ -87,10 +121,10 @@ const PersonDrawer = ({ lead, message, canEdit, onSave, onWhatsApp, onClose }) =
       </header>
       {lead.paid && <p className="crm-paid">This person already bought a plan. Do not call to sell it again.</p>}
       <Reach lead={lead} message={message} onWhatsApp={onWhatsApp} />
-      {lead.whatsappAt && <small className="ml-card-seen">WhatsApp opened {dateTimeText(lead.whatsappAt)}</small>}
+      <Seen lead={lead} onNoWhatsApp={onNoWhatsApp} />
       <form onSubmit={save} className="crm-form">
         <fieldset disabled={!canEdit || busy}>
-          <label>Status<select value={f.status} onChange={put('status')}>{Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>Status<select value={f.status} onChange={putStatus}>{Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           {cameFrom(lead, 'APP') && <p className="ml-hint">This person sees the status in the app too.</p>}
           <label>Next follow-up date<input type="date" value={f.nextFollowUpOn} onChange={put('nextFollowUpOn')} /></label>
           <label>Assigned to<input value={f.assignedTo} onChange={put('assignedTo')} maxLength={120} placeholder="Who will call?" /></label>
@@ -103,7 +137,7 @@ const PersonDrawer = ({ lead, message, canEdit, onSave, onWhatsApp, onClose }) =
       <ul className="crm-visits">
         {lead.visits.map((visit) => (
           <li key={`${visit.source}-${visit.what}-${visit.at}-${visit.details}`}>
-            <div><span className="crm-from"><i>{SOURCES[visit.source] || visit.source}</i></span><b>{visit.what}</b></div>
+            <div><span className="crm-from"><i>{SOURCES[visit.source] || 'List'}</i></span><b>{visit.what}</b></div>
             <small>{dateTimeText(visit.at)}</small>
             <p className="ml-lines">{cleanAnswers(visit.details)}</p>
           </li>
@@ -117,21 +151,31 @@ const PersonDrawer = ({ lead, message, canEdit, onSave, onWhatsApp, onClose }) =
 function CrmPage({ token, canEdit, canUpload, canEditContest }) {
   const [leads, setLeads] = useState([]);
   const [shops, setShops] = useState(new Map()); // Top 20 shops by mobile number
+  const [unknownLeads, setUnknownLeads] = useState(null); // null until loaded
+  const [noWhatsApp, setNoWhatsAppPhones] = useState(new Set()); // mobile numbers that are not on WhatsApp
+  const [unknownError, setUnknownError] = useState('');
+  const [chosenFile, setChosenFile] = useState(null); // an Excel list that was read, before it is saved
   const [isLoading, setIsLoading] = useState(true);
   const [banner, setBanner] = useState({ type: 'info', text: '' });
-  const [message, setMessage] = useState(savedMessage);
+  const [messages, setMessages] = useState(() => ({ known: savedMessage(), unknown: savedMessage(true) }));
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState(false);
   // In the address, so a refresh stays on the same tab.
   const [params, setParams] = useSearchParams();
+  const unknown = params.get('tab') === UNKNOWN;
   const source = TABS[params.get('tab')] ? params.get('tab') : '';
+  const message = unknown ? messages.unknown : messages.known;
   const [status, setStatus] = useState('');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(params.get('q') || '');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
   const [menuRow, setMenuRow] = useState(null);
   const [openPhone, setOpenPhone] = useState(null);
   const fileInput = useRef(null);
+
+  // Text from the search in the top bar.
+  const asked = params.get('q');
+  useEffect(() => { if (asked) { setQuery(asked); setPage(0); } }, [asked]);
 
   const load = useCallback(async () => {
     try {
@@ -140,6 +184,11 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
       setBanner({ type: 'error', text: err.message || 'Could not load the leads.' });
     } finally {
       setIsLoading(false);
+    }
+    try {
+      setNoWhatsAppPhones(new Set((await fetchNoWhatsApp(token))?.data || []));
+    } catch {
+      // Only the "Not on WhatsApp" marks are missing then.
     }
     try {
       const [shopLeads, votes] = await Promise.all([fetchTop20Leads(token), fetchTop20VoteCounts(token)]);
@@ -155,6 +204,38 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
     const timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [load]);
+
+  // This list only changes when our team changes it, so it is not loaded every minute.
+  const loadUnknown = useCallback(async () => {
+    try {
+      setUnknownLeads(((await fetchUnknownLeads(token))?.data || []).map(fromList));
+      setUnknownError('');
+    } catch (err) {
+      setUnknownError(err.message || 'Could not load the unknown leads.');
+    }
+  }, [token]);
+
+  useEffect(() => { loadUnknown(); }, [loadUnknown]);
+
+  const chooseList = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    try {
+      setChosenFile({ listName: file.name, ...(await readUnknownLeads(file)) });
+      setBanner({ type: 'info', text: '' });
+    } catch (err) {
+      setBanner({ type: 'error', text: err.message });
+    }
+    setUploading(false);
+  };
+  const closeUpload = useCallback(() => setChosenFile(null), []);
+  const listSaved = async (text) => {
+    await loadUnknown();
+    setChosenFile(null);
+    setBanner({ type: 'success', text });
+  };
 
   const upload = async (e) => {
     const file = e.target.files[0];
@@ -177,39 +258,69 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
     return saved;
   }, [token]);
 
+  const patchUnknown = async (phone, changes) => {
+    const saved = fromList((await updateUnknownLead(token, phone, changes)).data);
+    setUnknownLeads((old) => old.map((lead) => (lead.phone === phone ? saved : lead)));
+    return saved;
+  };
+
   const save = async (phone, changes) => {
-    const saved = await patch(phone, changes);
+    const saved = await (unknown ? patchUnknown : patch)(phone, changes);
     setBanner({ type: 'success', text: `${title(saved)} is updated.` });
   };
 
   const failed = (err) => setBanner({ type: 'error', text: err.message || 'Could not save. Please try again.' });
-  // Only ad leads keep the time when WhatsApp was opened.
-  const onWhatsApp = (lead) => { if (canEdit && cameFrom(lead, 'META')) patch(lead.phone, { whatsappOpened: 'true' }).catch(failed); };
+  // Only ad leads and numbers from a list keep the time when WhatsApp was opened.
+  const onWhatsApp = (lead) => { if (canEdit && (lead.unknown || cameFrom(lead, 'META'))) (lead.unknown ? patchUnknown : patch)(lead.phone, { whatsappOpened: 'true' }).catch(failed); };
+  const markNoAnswer = async (lead) => {
+    const nextFollowUpOn = nextCall(lead.nextFollowUpOn || '');
+    try {
+      await save(lead.phone, { status: 'NO_ANSWER', nextFollowUpOn });
+      setBanner({ type: 'success', text: `${title(lead)}: call not received. Call again on ${dateText(nextFollowUpOn)}.` });
+    } catch (err) {
+      failed(err);
+    }
+  };
+  // A message cannot have reached a number without WhatsApp, so "WhatsApp sent" goes back to New.
+  const toggleNoWhatsApp = async (lead) => {
+    const marked = !lead.noWhatsApp;
+    try {
+      await setNoWhatsApp(token, lead.phone, marked);
+      setNoWhatsAppPhones((old) => { const next = new Set(old); next[marked ? 'add' : 'delete'](lead.phone); return next; });
+      if (marked && lead.status === 'WHATSAPP_SENT') await (lead.unknown ? patchUnknown : patch)(lead.phone, { status: 'NEW' });
+      setBanner({ type: 'success', text: marked ? `${title(lead)} is marked: not on WhatsApp.` : `${title(lead)} has WhatsApp again.` });
+    } catch (err) {
+      failed(err);
+    }
+  };
   const closeDrawer = useCallback(() => setOpenPhone(null), []);
   const closeEditor = useCallback(() => setEditing(false), []);
   const saveMessage = (text) => {
-    setMessage(text);
+    setMessages((old) => ({ ...old, [unknown ? 'unknown' : 'known']: text }));
     setEditing(false);
-    setBanner(keepMessage(text));
+    setBanner(keepMessage(text, unknown));
   };
 
   const people = useMemo(() => new Map(leads.map((lead) => [lead.phone, lead])), [leads]);
-  const fromSource = useMemo(() => leads.filter((lead) => cameFrom(lead, source)), [leads, source]);
+  const fromSource = useMemo(() => (unknown ? unknownLeads || [] : leads.filter((lead) => cameFrom(lead, source)))
+    .map((lead) => (noWhatsApp.has(lead.phone) ? { ...lead, noWhatsApp: true } : lead)), [leads, source, unknown, unknownLeads, noWhatsApp]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return fromSource.filter((lead) => matches(lead, status)
       && (!q || [lead.name, lead.shopName, lead.phone, lead.city, lead.email, lead.assignedTo, lead.notes, ...lead.visits.map((v) => v.details)].some((v) => (v || '').toLowerCase().includes(q))));
   }, [fromSource, status, query]);
 
-  const openLead = leads.find((lead) => lead.phone === openPhone);
+  const openLead = fromSource.find((lead) => lead.phone === openPhone);
   const pick = (setter) => (value) => { setter(value); setPage(0); };
 
   const followUp = (lead) => (lead.nextFollowUpOn ? `${dateText(lead.nextFollowUpOn)}${isLate(lead) ? ', late' : ''}` : '');
-  const answers = (lead) => shortAnswers(lead.visits.filter((v) => v.source === 'META').map((v) => v.details).join('\n').split('\n').filter((line) => !/^(Ad|Form): /.test(line)).join('\n'));
+  const answers = (lead) => (lead.unknown ? '' : shortAnswers(lead.visits.filter((v) => v.source === 'META').map((v) => v.details).join('\n').split('\n').filter((line) => !/^(Ad|Form): /.test(line)).join('\n')));
 
   const columns = [
     { key: 'name', header: 'Name', sortable: true, render: (_, lead) => <div className="ml-name"><b>{title(lead)}</b><small>{subtitle(lead) || answers(lead)}</small></div> },
-    { key: 'visits', header: 'Came from', render: (_, lead) => <From lead={lead} shop={shops.get(lead.phone)} /> },
+    unknown
+      ? { key: 'listName', header: 'List', sortable: true, render: (_, lead) => <span className="crm-list">{lead.listName || '-'}</span> }
+      : { key: 'visits', header: 'Came from', render: (_, lead) => <From lead={lead} shop={shops.get(lead.phone)} /> },
     { key: 'status', header: 'Status', sortable: true, render: (_, lead) => <StatusChip lead={lead} /> },
     {
       key: 'nextFollowUpOn',
@@ -217,7 +328,9 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
       sortable: true,
       render: (_, lead) => <div><span className={isLate(lead) ? 't20l-late' : ''}>{followUp(lead) || '-'}</span>{lead.assignedTo && <small>{lead.assignedTo}</small>}</div>,
     },
-    { key: 'lastCameAt', header: 'Last came', sortable: true, render: (_, lead) => dateTimeText(lead.lastCameAt) || '-' },
+    unknown
+      ? { key: 'whatsappAt', header: 'WhatsApp opened', sortable: true, render: (_, lead) => dateTimeText(lead.whatsappAt) || '-' }
+      : { key: 'lastCameAt', header: 'Last came', sortable: true, render: (_, lead) => dateTimeText(lead.lastCameAt) || '-' },
     { key: 'phone', header: 'Contact', render: (_, lead) => <Reach lead={lead} message={message} onWhatsApp={onWhatsApp} /> },
     {
       key: 'actions',
@@ -231,7 +344,8 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
             onToggle={setMenuRow}
             actions={[
               { label: 'Open details', onClick: () => setOpenPhone(lead.phone) },
-              ...(canEdit ? Object.entries(STATUSES).filter(([value]) => value !== lead.status).map(([value, label]) => ({ label: `Mark: ${label}`, onClick: () => save(lead.phone, { status: value }).catch(failed) })) : []),
+              ...(canEdit ? [{ label: lead.noWhatsApp ? 'Has WhatsApp' : 'Not on WhatsApp', onClick: () => toggleNoWhatsApp(lead) }] : []),
+              ...(canEdit ? Object.entries(STATUSES).filter(([value]) => (value === 'NO_ANSWER' ? canCallAgain(lead) : value !== lead.status)).map(([value, label]) => ({ label: `Mark: ${label}`, onClick: () => (value === 'NO_ANSWER' ? markNoAnswer(lead) : save(lead.phone, { status: value }).catch(failed)) })) : []),
             ]}
           />
         </div>
@@ -244,25 +358,33 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
       <div className="ml-card-head">
         <div>
           <b>{title(lead)}</b>
-          <small><StatusChip lead={lead} /> {dateTimeText(lead.lastCameAt)}</small>
+          <small><StatusChip lead={lead} /> {lead.unknown ? subtitle(lead) : dateTimeText(lead.lastCameAt)}</small>
         </div>
+        <Reach lead={lead} message={message} onWhatsApp={onWhatsApp} iconsOnly />
         {actions}
       </div>
-      <From lead={lead} shop={shops.get(lead.phone)} />
+      {!lead.unknown && <From lead={lead} shop={shops.get(lead.phone)} />}
       {(lead.notes || answers(lead)) && <p className="crm-note">{lead.notes || answers(lead)}</p>}
       {lead.nextFollowUpOn && <p className={isLate(lead) ? 't20l-late' : ''}>Follow-up: {followUp(lead)}{lead.assignedTo ? `, ${lead.assignedTo}` : ''}</p>}
-      <Reach lead={lead} message={message} onWhatsApp={onWhatsApp} />
-      {lead.whatsappAt && <small className="ml-card-seen">WhatsApp opened {dateTimeText(lead.whatsappAt)}</small>}
+      {lead.unknown && lead.status === 'NOT_INTERESTED' && <p className="crm-stop">Do not message</p>}
+      <Seen lead={lead} onNoWhatsApp={canEdit ? toggleNoWhatsApp : undefined} onNoAnswer={canEdit ? markNoAnswer : undefined} showPhone />
     </div>
   );
 
   const count = (value) => (value === 'TOP20' ? shops.size : leads.filter((lead) => cameFrom(lead, value)).length);
+  const go = (tab) => { setParams(tab ? { tab } : {}, { replace: true }); setPage(0); setStatus(''); setQuery(''); setOpenPhone(null); setBanner({ type: 'info', text: '' }); };
   const tabs = (
-    <div className="crm-tabs">
+    <>
+    <div className="crm-lists">
+      <button type="button" aria-pressed={!unknown} onClick={() => go('')}><b>Known leads</b><span>{leads.length}</span><small>They came to Deal360</small></button>
+      <button type="button" aria-pressed={unknown} onClick={() => { go(UNKNOWN); loadUnknown(); }}><b>Unknown leads</b><span>{unknownLeads ? unknownLeads.length : '-'}</span><small>Numbers from your Excel</small></button>
+    </div>
+    {!unknown && <div className="crm-tabs">
       {Object.entries({ '': 'All', ...TABS }).map(([value, label]) => (
         <button type="button" key={label} aria-pressed={source === value} onClick={() => { setParams(value ? { tab: value } : {}, { replace: true }); setPage(0); }}>{label}<span>{count(value)}</span></button>
       ))}
-    </div>
+    </div>}
+    </>
   );
 
   if (source === 'TOP20') {
@@ -277,14 +399,14 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
   return (
     <div className="users-page t20l ml-page">
       {tabs}
-      <Banner message={banner} />
+      <Banner message={unknown && unknownError ? { type: 'error', text: unknownError } : banner} />
       <div className="ml-counts">
         {COUNTS.map(({ filter, label, test, alert }) => {
           const count = fromSource.filter(test).length;
           return (
             <button type="button" key={label} className={alert && count > 0 ? 'is-alert' : ''} aria-pressed={!!filter && status === filter} onClick={() => pick(setStatus)(status === filter ? '' : filter)}>
-              <span>{label}</span>
-              <b>{isLoading ? '-' : count}</b>
+              <span>{unknown && filter === 'TODAY' ? 'Added today' : label}</span>
+              <b>{(unknown ? !unknownLeads && !unknownError : isLoading) ? '-' : count}</b>
             </button>
           );
         })}
@@ -294,7 +416,7 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
         renderCard={card}
         data={shown}
         keyExtractor={(lead) => lead.phone}
-        isLoading={isLoading}
+        isLoading={unknown ? !unknownLeads && !unknownError : isLoading}
         search={query}
         onSearchChange={pick(setQuery)}
         searchPlaceholder="Search name, mobile, city, notes"
@@ -305,24 +427,31 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
         onPageSizeChange={pick(setPageSize)}
         onRowClick={(lead) => setOpenPhone(lead.phone)}
         emptyTitle="No leads here"
-        emptyDescription={leads.length ? 'No lead matches your search or filter.' : 'New leads from ads, the website and the app come here.'}
+        emptyDescription={fromSource.length ? 'No lead matches your search or filter.' : unknown ? 'Upload an Excel or CSV file that has mobile numbers.' : 'New leads from ads, the website and the app come here.'}
         toolbarLeft={(
           <select className="t20l-select" value={status} onChange={(e) => pick(setStatus)(e.target.value)} aria-label="Filter by status">
             <option value="">All leads</option>
             {Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             {COUNTS.filter((c) => c.filter && !STATUSES[c.filter]).map((c) => <option key={c.filter} value={c.filter}>{c.label}</option>)}
+            <option value={NO_WA}>Not on WhatsApp</option>
           </select>
         )}
         toolbarRight={(
           <div className="ml-tools">
             <button type="button" className="t20l-plain" onClick={() => setEditing(true)}>Edit message</button>
-            {canUpload && <button type="button" className="t20l-main" disabled={uploading} title="Leads file from Meta" onClick={() => fileInput.current.click()}>{uploading ? 'Uploading' : 'Upload CSV'}</button>}
+            {canUpload && !unknown && <button type="button" className="t20l-main" disabled={uploading} title="Leads file from Meta" onClick={() => fileInput.current.click()}>{uploading ? 'Uploading' : 'Upload CSV'}</button>}
             <input ref={fileInput} type="file" accept=".csv,.tsv,.txt,.xls,.xlsx" hidden onChange={upload} aria-label="Lead file from Meta" />
+            {canEdit && unknown && (
+              <label className={`t20l-main crm-file ${uploading ? 'is-busy' : ''}`}>{uploading ? 'Reading' : 'Upload Excel'}
+                <input type="file" accept=".xlsx,.xls,.csv,.txt" disabled={uploading} onChange={chooseList} />
+              </label>
+            )}
           </div>
         )}
       />
-      {editing && <MessageBox message={message} onSave={saveMessage} onClose={closeEditor} />}
-      {openLead && <PersonDrawer key={openLead.phone} lead={openLead} message={message} canEdit={canEdit} onSave={save} onWhatsApp={onWhatsApp} onClose={closeDrawer} />}
+      {editing && <MessageBox message={message} unknown={unknown} onSave={saveMessage} onClose={closeEditor} />}
+      {chosenFile && <UnknownUpload token={token} file={chosenFile} onDone={listSaved} onClose={closeUpload} />}
+      {openLead && <PersonDrawer key={openLead.phone} lead={openLead} message={message} canEdit={canEdit} onSave={save} onWhatsApp={onWhatsApp} onNoWhatsApp={canEdit ? toggleNoWhatsApp : undefined} onClose={closeDrawer} />}
     </div>
   );
 }

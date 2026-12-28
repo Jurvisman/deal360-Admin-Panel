@@ -196,7 +196,7 @@ function SupportPage({ token }) {
   };
 
   return (
-    <div style={{ padding: '24px 32px', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+    <div>
       
       {/* Header */}
       <div className="panel-head" style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -210,23 +210,21 @@ function SupportPage({ token }) {
         </div>
         <button 
           onClick={loadData}
-          className="button outline"
-          style={{ padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: '700' }}
+          type="button"
+          className="ghost-btn"
         >
-          🔄 Refresh
+          Refresh
         </button>
       </div>
 
       {message.text && (
         <div style={{ marginBottom: '20px' }}>
-          <Banner type={message.type} onDismiss={() => setMessage({ type: 'info', text: '' })}>
-            {message.text}
-          </Banner>
+          <Banner message={message} />
         </div>
       )}
 
       {/* Stats Cards Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '28px' }}>
+      <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '14px', marginBottom: '20px' }}>
         <div className="panel card" style={{ padding: '18px 20px', borderRadius: '14px', border: '1.5px solid #e2e8f0', background: 'white' }}>
           <div style={{ fontSize: '12px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Tickets</div>
           <div style={{ fontSize: '26px', fontWeight: '900', color: '#0f172a', marginTop: '6px' }}>{stats.total}</div>

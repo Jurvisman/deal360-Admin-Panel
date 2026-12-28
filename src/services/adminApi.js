@@ -926,3 +926,18 @@ export const setErpShopAddons = (token, tenantId, payload) => request(`/admin/er
 export const blockErpShop = (token, tenantId, reason) => request(`/admin/erp/shops/${tenantId}/block`, { method: 'POST', body: { reason }, token });
 export const unblockErpShop = (token, tenantId, reason) => request(`/admin/erp/shops/${tenantId}/unblock`, { method: 'POST', body: { reason }, token });
 export const getErpChanges = (token, params) => request(`/admin/erp/audit${erpQuery(params)}`, { token });
+
+// Numbers from an uploaded Excel list, for people who do not know Deal360 yet.
+export const fetchUnknownLeads = (token) => request('/admin/crm/unknown-leads', { token });
+
+export const importUnknownLeads = (token, listName, rows) =>
+  request('/admin/crm/unknown-leads/import', { method: 'POST', body: { listName, rows }, token });
+
+export const updateUnknownLead = (token, phone, changes) =>
+  request(`/admin/crm/unknown-leads/${encodeURIComponent(phone)}`, { method: 'PATCH', body: changes, token });
+
+// Mobile numbers that are not on WhatsApp, for known and unknown leads.
+export const fetchNoWhatsApp = (token) => request('/admin/crm/no-whatsapp', { token });
+
+export const setNoWhatsApp = (token, phone, marked) =>
+  request(`/admin/crm/no-whatsapp/${encodeURIComponent(phone)}`, { method: marked ? 'PUT' : 'DELETE', token });
