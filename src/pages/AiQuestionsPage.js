@@ -9,6 +9,20 @@ const TABS = [
   { solved: true, label: 'Done' },
 ];
 
+const MOST = 100; // the server gives no more at a time
+
+/** One box of the sheet. Shop people type these words, so one that starts like a formula must stay plain text in Excel. */
+const cell = (value) => `"${String(value ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
+
+/** The questions as a sheet that Excel and Google Sheets open; the answer column is left empty to be filled in. */
+export const questionSheet = (rows, solved) =>
+  [
+    ['No', 'Question', 'Shop', 'Times asked', 'Last asked', ...(solved ? ['Done on', 'Done by'] : ['What it should answer'])],
+    ...rows.map((r, i) => [i + 1, r.question, r.shop, r.times, formatDateTime(r.lastAt), ...(solved ? [formatDateTime(r.solvedAt), r.solvedBy] : [''])]),
+  ]
+    .map((line) => line.map(cell).join(','))
+    .join('\r\n');
+
 /** Questions the shops asked the AI assistant and it had no answer to. "Done" = taught; if it fails again, it comes back by itself. */
 function AiQuestionsPage({ token, canUpdate }) {
   const [solved, setSolved] = useState(false);
@@ -20,6 +34,7 @@ function AiQuestionsPage({ token, canUpdate }) {
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [saving, setSaving] = useState(null);
+  const [downloading, setDownloading] = useState(false);
   const [message, setMessage] = useState({ type: 'info', text: '' });
   const latest = useRef(0);
 
@@ -51,6 +66,33 @@ function AiQuestionsPage({ token, canUpdate }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  /** All questions of this tab and search, not only the page on the screen. */
+  const download = async () => {
+    setDownloading(true);
+    try {
+      const all = new Map();
+      for (let at = 0, count = 1; at * MOST < count; at++) {
+        const res = await getAiQuestions(token, { q: search, solved, page: at, size: MOST });
+        const items = res?.data?.items || [];
+        if (!items.length) break;
+        count = res.data.total || 0;
+        items.forEach((r) => all.set(r.questionId, r)); // one asked meanwhile can move to the next page
+      }
+      // the mark in front tells Excel that this is Gujarati and Hindi text
+      const url = URL.createObjectURL(new Blob([`\uFEFF${questionSheet([...all.values()], solved)}`], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ai-questions-${solved ? 'done' : 'open'}-${new Date().toLocaleDateString('en-CA')}.csv`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage({ type: 'info', text: '' });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message || 'Could not download the sheet.' });
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const mark = async (row) => {
     setSaving(row.questionId);
@@ -114,9 +156,14 @@ function AiQuestionsPage({ token, canUpdate }) {
           onSearchChange={setQuery}
           searchPlaceholder="Search question or shop..."
           toolbarRight={
-            <button type="button" className="erp-btn" onClick={load} disabled={isLoading}>
-              Refresh
-            </button>
+            <>
+              <button type="button" className="erp-btn" onClick={load} disabled={isLoading}>
+                Refresh
+              </button>
+              <button type="button" className="erp-btn" onClick={download} disabled={downloading || isLoading || !total}>
+                {downloading ? 'Downloading...' : 'Download sheet'}
+              </button>
+            </>
           }
           page={page}
           pageSize={pageSize}
