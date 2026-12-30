@@ -12,7 +12,7 @@
 .t20l-chip.SETUP_IN_PROGRESS{background:#E0F2FE;color:#075985}
 .ml-page .crm-note{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ml-page td .ml-card-reach{display:flex;margin:0}
-.ml-page td .ml-card-reach a{min-height:38px;padding:0 12px;font-size:13.5px}
+.ml-page td .ml-card-reach :is(a,button){min-height:38px;padding:0 12px;font-size:13.5px}
 .ml-page td .is-wa span{display:none}
 .t20l-drawer .crm-paid{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#DCFCE7;color:#065F46;font-size:14px;font-weight:600}
 .crm-form{margin-top:18px}
@@ -26,6 +26,8 @@
 .crm-visits p{margin:6px 0 0;color:#475569;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 
 .crm-tabs{scrollbar-width:none}
+/* inside, because the scroll box cuts off a frame around the button */
+.crm-tabs button:focus-visible{outline:2px solid #6345ED!important;outline-offset:-3px!important;border-radius:8px}
 @media (max-width:640px){
   .crm-tabs{gap:0}
   .crm-tabs button{flex:1 0 auto;padding:0 6px;font-size:13.5px}
@@ -53,7 +55,7 @@
 
 /* Phone card: call and WhatsApp are small icons next to the name */
 .ml-card-head .is-icons{display:flex;flex:none;gap:6px;margin:0}
-.ml-card-head .is-icons a{width:40px;min-height:40px}
+.ml-card-head .is-icons :is(a,button){width:40px;min-height:40px}
 .crm-seen{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px}
 .crm-seen span{color:#334155;font-size:14px;font-variant-numeric:tabular-nums}
 .t20l .crm-seen :is(small,b){display:block;margin-top:2px}
@@ -63,3 +65,14 @@
 .crm-seen button{flex:none;min-height:36px;padding:0 4px;border:0;background:none;color:#4F35C3;font:inherit;font-weight:600;cursor:pointer}
 .ml-page .crm-stop{color:#B91C1C;font-size:13px;font-weight:600}
 .ml-page .product-table-action-dropdown{scroll-margin:12px 0 90px}
+
+/* The WhatsApp messages of the team */
+.t20l-box .wt-paid{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#FEF3C7;color:#713F12;font-size:14px;font-weight:600}
+.wt-list{margin:14px 0 16px;padding:0;list-style:none}
+.t20l-box .wt-list li{padding:0;border-bottom:1px solid #E5E7EB}
+.wt-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;width:100%;padding:12px 0;border:0;background:none;color:#0F172A;font:inherit;text-align:left;cursor:pointer}
+.wt-list b{font-size:15px}
+.wt-list small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt-list button span{grid-column:2;grid-row:1/3;color:#4F35C3;font-size:14px;font-weight:600}
+.t20l-box .t20w-edit{margin-top:14px}
+.t20l-box .t20l-plain.wt-sure{border-color:#B91C1C;color:#B91C1C}

@@ -3,14 +3,14 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigat
 import { AdminShell } from './components';
 import {
   AdminDashboardPage,
-  CategoryPage,
+  CategoriesPage,
   BrandPage,
   AppConfigPage,
   AppVisibilityPage,
   AdminTimezonesPage,
-  BusinessPage,
-  BusinessCreatePage,
-  BusinessProfileEditPage,
+  BusinessViewPage,
+  BusinessAddPage,
+  BusinessEditPage,
   BusinessAnalyticsPage,
   IndustryPage,
   CollectionPage,
@@ -20,8 +20,6 @@ import {
   MainCategoryPage,
   OtpVerifyPage,
   ProductAttributePage,
-  ProductCreatePage,
-  ProductPage,
   SubCategoryPage,
   SubscriptionAssignPage,
   AddonPricingPage,
@@ -32,9 +30,9 @@ import {
   SubscriptionCouponPage,
   GrowthCoinsPage,
   ErpShopsPage,
+  AiQuestionsPage,
   ErpPlansPage,
   AdminUsersPage,
-  UserDirectoryPage,
   EmployeePage,
   RolePermissionPage,
   OrderDisputesPage,
@@ -52,14 +50,16 @@ import {
   NotificationBroadcastPage,
   AuditLogsPage,
   KycAssistancePage,
-  ServicePage,
-  ServiceCreatePage,
   StorefrontManagementPage,
   StorefrontWebsiteRequestsPage,
   WaitlistLeadsPage,
   Top20LeadsPage,
   MetaLeadsPage,
   CrmPage,
+  PeoplePage,
+  CatalogPage,
+  CatalogViewPage,
+  CatalogFormPage,
   WebsiteCmsPage,
   BlogPage,
   LeadManagementPage,
@@ -90,8 +90,12 @@ const ADMIN_META = [
     title: 'Storefront',
   },
   {
+    match: '/admin/users',
+    title: 'People',
+  },
+  {
     matchPrefix: '/admin/users',
-    title: 'Users',
+    title: 'User',
   },
   {
     match: '/admin/employees',
@@ -111,7 +115,7 @@ const ADMIN_META = [
   },
   {
     match: '/admin/catalog-manager/categories',
-    title: 'Category',
+    title: 'Categories',
   },
   {
     match: '/admin/catalog-manager/brands',
@@ -169,6 +173,11 @@ const ADMIN_META = [
     match: '/admin/growth-coins',
     title: 'Growth Coins',
     subtitle: 'Manage referral coin rules, wallets, referrals and ledger audit.',
+  },
+  {
+    match: '/admin/erp/ai-questions',
+    title: 'AI questions',
+    subtitle: 'What shops asked the AI and it had no answer.',
   },
   {
     match: '/admin/erp/shops',
@@ -763,17 +772,8 @@ function AppRoutes() {
         items: [
           { key: 'today', path: '/admin/dashboard', label: 'Today', icon: 'home' },
           { key: 'crm', path: '/admin/crm', label: 'CRM', icon: 'users' },
-          {
-            key: 'merchants',
-            label: 'Merchants',
-            icon: 'shop',
-            children: [
-              { path: '/admin/businesses', label: 'Businesses' },
-              { path: '/admin/users', label: 'Users' },
-              { path: '/admin/support/kyc-assistance', label: 'KYC help' },
-              { path: '/admin/erp/shops', label: 'ERP shops' },
-            ],
-          },
+          // `also`: pages that are opened from inside People.
+          { key: 'people', path: '/admin/businesses', also: ['/admin/users', '/admin/support/kyc-assistance', '/admin/erp/shops'], label: 'People', icon: 'shop' },
           {
             key: 'orders',
             label: 'Orders',
@@ -792,12 +792,8 @@ function AppRoutes() {
             label: 'Catalog',
             icon: 'box',
             children: [
-              { path: '/admin/products', label: 'Products' },
-              { path: '/admin/services', label: 'Services' },
-              { path: '/admin/catalog-manager/industries', label: 'Industries' },
-              { path: '/admin/catalog-manager/main-categories', label: 'Main categories' },
+              { path: '/admin/products', also: ['/admin/services'], label: 'Products and services' },
               { path: '/admin/catalog-manager/categories', label: 'Categories' },
-              { path: '/admin/catalog-manager/sub-categories', label: 'Sub-categories' },
               { path: '/admin/catalog-manager/collections', label: 'Collections' },
               { path: '/admin/catalog-manager/brands', label: 'Brands' },
               { path: '/admin/product-attribute', label: 'Product fields' },
@@ -840,6 +836,7 @@ function AppRoutes() {
               { path: '/admin/employees', label: 'Employees' },
               { path: '/admin/settings/roles', label: 'Roles' },
               { path: '/admin/settings/app-visibility', label: 'App visibility' },
+              { path: '/admin/erp/ai-questions', label: 'AI questions' },
               { path: '/admin/timezones', label: 'Timezones' },
               { path: '/admin/settings/logs', label: 'Activity log' },
             ],
@@ -878,6 +875,8 @@ function AppRoutes() {
   }, [allowedPaths, allowedActionCodes]);
 
   const canAccessPath = (path) => {
+    // no menu right of its own: who may see the ERP shops may see what they asked the AI
+    if (path === '/admin/erp/ai-questions') return allowedActionCodes.has('ADMIN_ERP_SHOPS_READ') && hasPathAccess(allowedPaths, '/admin/erp/shops');
     if (!authToken) return false;
     if (isPermissionLoading) return true;
     if (!path) return true;
@@ -910,12 +909,16 @@ function AppRoutes() {
         const visibleItems = (group?.items || [])
           .map((item) => {
             if (Array.isArray(item?.children) && item.children.length > 0) {
-              const visibleChildren = item.children.filter((child) => canSeeNavPath(child?.path));
+              const visibleChildren = item.children.map((child) => {
+                const path = [child?.path, ...(child?.also || [])].find(canSeeNavPath);
+                return path ? { ...child, path } : null;
+              }).filter(Boolean);
               if (visibleChildren.length === 0) return null;
               return { ...item, children: visibleChildren };
             }
             if (item?.path === '/admin/storefront') return item;
-            return canSeeNavPath(item?.path) ? item : null;
+            const path = [item?.path, ...(item?.also || [])].find(canSeeNavPath);
+            return path ? { ...item, path } : null;
           })
           .filter(Boolean);
         if (visibleItems.length === 0) return null;
@@ -1032,6 +1035,7 @@ function AppRoutes() {
               <AdminDashboardPage
                 token={authToken}
                 canSee={canAccessPath}
+                canCallMerchants={allowedActionCodes.has('ADMIN_BUSINESS_READ')}
                 canEditLeads={['ADMIN_TOP20_UPDATE', 'ADMIN_WAITLIST_UPDATE'].every((code) => allowedActionCodes.has(code))}
               />
             </PermissionGate>
@@ -1048,7 +1052,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <UserDirectoryPage token={authToken} allowedActions={allowedActionCodes} />
+              <PeoplePage tab="users" token={authToken} canSee={canAccessPath} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1063,7 +1067,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <BusinessPage token={authToken} allowedActions={allowedActionCodes} />
+              <PeoplePage tab="business" token={authToken} canSee={canAccessPath} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1072,10 +1076,10 @@ function AppRoutes() {
           element={
             <PermissionGate
               isLoading={isPermissionLoading}
-              isAllowed={canAccessPath('/admin/businesses') && allowedActionCodes.has('ADMIN_BUSINESS_READ')}
+              isAllowed={canAccessPath('/admin/businesses') && (allowedActionCodes.has('ADMIN_BUSINESS_CREATE') || allowedActionCodes.has('ADMIN_BUSINESS_APPROVE'))}
               fallbackPath={routeFallbackPath}
             >
-              <BusinessCreatePage token={authToken} />
+              <BusinessAddPage token={authToken} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1090,7 +1094,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <BusinessPage token={authToken} allowedActions={allowedActionCodes} />
+              <BusinessViewPage token={authToken} allowedActions={allowedActionCodes} canSee={canAccessPath} />
             </PermissionGate>
           }
         />
@@ -1106,7 +1110,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <BusinessProfileEditPage token={authToken} allowedActions={allowedActionCodes} />
+              <BusinessEditPage token={authToken} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1133,7 +1137,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <BusinessPage token={authToken} allowedActions={allowedActionCodes} />
+              <Navigate to="/admin/businesses" replace />
             </PermissionGate>
           }
         />
@@ -1148,7 +1152,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <BusinessPage token={authToken} allowedActions={allowedActionCodes} />
+              <BusinessViewPage token={authToken} allowedActions={allowedActionCodes} canSee={canAccessPath} />
             </PermissionGate>
           }
         />
@@ -1164,7 +1168,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <BusinessProfileEditPage token={authToken} allowedActions={allowedActionCodes} />
+              <BusinessEditPage token={authToken} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1206,7 +1210,7 @@ function AppRoutes() {
               isAllowed={canAccessPath('/admin/catalog-manager')}
               fallbackPath={routeFallbackPath}
             >
-              <Navigate to="/admin/catalog-manager/industries" replace />
+              <Navigate to="/admin/catalog-manager/categories" replace />
             </PermissionGate>
           }
         />
@@ -1251,7 +1255,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <CategoryPage token={authToken} />
+              <CategoriesPage token={authToken} canSee={canAccessPath} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1326,7 +1330,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <ProductPage token={authToken} adminUserId={authUserId} />
+              <CatalogPage kind="PRODUCT" token={authToken} adminUserId={authUserId} canSee={canAccessPath} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1342,7 +1346,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <ProductCreatePage token={authToken} />
+              <CatalogFormPage key="PRODUCT" kind="PRODUCT" token={authToken} adminUserId={authUserId} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1357,7 +1361,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <ProductPage token={authToken} adminUserId={authUserId} />
+              <CatalogViewPage kind="PRODUCT" token={authToken} adminUserId={authUserId} canSee={canAccessPath} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1373,7 +1377,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <ProductPage token={authToken} adminUserId={authUserId} />
+              <CatalogFormPage key="PRODUCT" kind="PRODUCT" token={authToken} adminUserId={authUserId} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1388,7 +1392,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <ServicePage token={authToken} adminUserId={authUserId} />
+              <CatalogPage kind="SERVICE" token={authToken} adminUserId={authUserId} canSee={canAccessPath} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1403,7 +1407,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <ServiceCreatePage token={authToken} />
+              <CatalogFormPage key="SERVICE" kind="SERVICE" token={authToken} adminUserId={authUserId} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1418,7 +1422,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <ServicePage token={authToken} adminUserId={authUserId} />
+              <CatalogViewPage kind="SERVICE" token={authToken} adminUserId={authUserId} canSee={canAccessPath} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1433,7 +1437,7 @@ function AppRoutes() {
               }
               fallbackPath={routeFallbackPath}
             >
-              <ServiceCreatePage token={authToken} />
+              <CatalogFormPage key="SERVICE" kind="SERVICE" token={authToken} adminUserId={authUserId} allowedActions={allowedActionCodes} />
             </PermissionGate>
           }
         />
@@ -1599,6 +1603,18 @@ function AppRoutes() {
               fallbackPath={routeFallbackPath}
             >
               <SubscriptionCouponPage token={authToken} />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="erp/ai-questions"
+          element={
+            <PermissionGate
+              isLoading={isPermissionLoading}
+              isAllowed={canAccessPath('/admin/erp/ai-questions')}
+              fallbackPath={routeFallbackPath}
+            >
+              <AiQuestionsPage token={authToken} canUpdate={allowedActionCodes.has('ADMIN_ERP_SHOPS_UPDATE')} />
             </PermissionGate>
           }
         />

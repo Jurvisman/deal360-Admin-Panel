@@ -15,6 +15,8 @@ export default function SearchableSelect({
   loadingLabel = 'Loading...',
   className = '',
   style = {},
+  id,
+  label, // read out by screen readers
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -128,6 +130,11 @@ export default function SearchableSelect({
       style={style}
     >
       <div
+        id={id}
+        role="combobox"
+        aria-label={label}
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
         className={`ss-trigger ${hasError ? 'ss-error' : ''} ${disabled ? 'ss-disabled' : ''}`}
         onClick={handleToggle}
         tabIndex={disabled ? -1 : 0}

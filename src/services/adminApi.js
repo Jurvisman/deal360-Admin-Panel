@@ -919,6 +919,8 @@ export const getErpFeatures = (token) => request('/admin/erp/features', { token 
 export const getErpPlans = (token) => request('/admin/erp/plans', { token });
 export const updateErpPlan = (token, planId, payload) => request(`/admin/erp/plans/${planId}`, { method: 'PUT', body: payload, token });
 export const getErpShops = (token, params) => request(`/admin/erp/shops${erpQuery(params)}`, { token });
+export const getAiQuestions = (token, params) => request(`/admin/erp/assistant/questions${erpQuery(params)}`, { token });
+export const setAiQuestionSolved = (token, questionId, solved) => request(`/admin/erp/assistant/questions/${questionId}?solved=${solved}`, { method: 'PUT', token });
 export const getErpShop = (token, tenantId) => request(`/admin/erp/shops/${tenantId}`, { token });
 export const setErpShopPlan = (token, tenantId, payload) => request(`/admin/erp/shops/${tenantId}/plan`, { method: 'PUT', body: payload, token });
 export const setErpShopTrial = (token, tenantId, payload) => request(`/admin/erp/shops/${tenantId}/trial`, { method: 'PUT', body: payload, token });
@@ -941,3 +943,25 @@ export const fetchNoWhatsApp = (token) => request('/admin/crm/no-whatsapp', { to
 
 export const setNoWhatsApp = (token, phone, marked) =>
   request(`/admin/crm/no-whatsapp/${encodeURIComponent(phone)}`, { method: marked ? 'PUT' : 'DELETE', token });
+
+// Merchants to call today, and how far the new merchants came.
+export const fetchToday = (token) => request('/admin/today', { token });
+
+// Day by day since the start of last month, for the graphs of the Today page.
+export const fetchTodayNumbers = (token) => request('/admin/today/numbers', { token });
+
+// `kind` is business or users.
+export const fetchPeople = (token, kind) => request(`/admin/people/${kind === 'users' ? 'users' : 'businesses'}`, { token });
+
+export const saveMerchantCall = (token, userId, received) =>
+  request(`/admin/today/calls/${userId}?received=${received}`, { method: 'PUT', token });
+
+export const undoMerchantCall = (token, userId) => request(`/admin/today/calls/${userId}`, { method: 'DELETE', token });
+
+// The Categories page: the four levels in one list, and moving one of them.
+export const fetchCategoryRows = (token) => request('/admin/categories', { token });
+// The Products page. `kind` is PRODUCT or SERVICE, `answer` is APPROVE, REQUEST_CHANGES or REJECT.
+export const fetchCatalog = (token, kind) => request(`/admin/catalog/${kind}`, { token });
+export const fetchCatalogItem = (token, kind, id) => request(`/admin/catalog/${kind}/${id}`, { token });
+export const answerCatalog = (token, kind, answer, ids, message) => request(`/admin/catalog/${kind}/answer/${answer}`, { method: 'PUT', body: { ids, message }, token });
+export const placeCategory = (token, level, id, body) => request(`/admin/categories/${level}/${id}/place`, { method: 'PUT', body, token });
