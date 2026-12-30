@@ -944,6 +944,9 @@ export const fetchNoWhatsApp = (token) => request('/admin/crm/no-whatsapp', { to
 export const setNoWhatsApp = (token, phone, marked) =>
   request(`/admin/crm/no-whatsapp/${encodeURIComponent(phone)}`, { method: marked ? 'PUT' : 'DELETE', token });
 
+// How often the Diva AI popup of the website was shown, closed with "Not now", or got a number.
+export const fetchPopupCounts = (token) => request('/admin/crm/popup', { token });
+
 // Merchants to call today, and how far the new merchants came.
 export const fetchToday = (token) => request('/admin/today', { token });
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Banner, DataTable, TableRowActionMenu } from '../components';
-import { fetchCrmLeads, fetchNoWhatsApp, fetchTop20Leads, fetchTop20VoteCounts, fetchUnknownLeads, setNoWhatsApp, updateCrmLead, updateUnknownLead } from '../services/adminApi';
+import { fetchCrmLeads, fetchNoWhatsApp, fetchPopupCounts, fetchTop20Leads, fetchTop20VoteCounts, fetchUnknownLeads, setNoWhatsApp, updateCrmLead, updateUnknownLead } from '../services/adminApi';
 import { cleanAnswers, shortAnswers } from './metaLeadFile';
 import {
   Dialog, PhoneIcon, STATUSES, WhatsAppIcon, dateText, dateTimeText, isDue, isLate, today, tomorrow, uploadMetaFile,
@@ -15,6 +15,7 @@ import './MetaLeads.css';
 import './Crm.css';
 
 const REFRESH_MS = 60000;
+const POPUP = { SEEN: 'Saw it', NOT_NOW: 'Not now', NUMBER: 'Numbers' };
 const SOURCES = { META: 'Meta', WEBSITE: 'Website', APP: 'App' };
 const stayOpen = () => {}; // the drawer under an open WhatsApp box
 const UNKNOWN = 'UNKNOWN'; // the second list: numbers from Excel, of people who do not know Deal360
@@ -153,6 +154,7 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
   const [shops, setShops] = useState(new Map()); // Top 20 shops by mobile number
   const [unknownLeads, setUnknownLeads] = useState(null); // null until loaded
   const [noWhatsApp, setNoWhatsAppPhones] = useState(new Set()); // mobile numbers that are not on WhatsApp
+  const [popup, setPopup] = useState(null); // counts of the Diva AI popup on the website
   const [unknownError, setUnknownError] = useState('');
   const [chosenFile, setChosenFile] = useState(null); // an Excel list that was read, before it is saved
   const [isLoading, setIsLoading] = useState(true);
@@ -188,6 +190,11 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
       setNoWhatsAppPhones(new Set((await fetchNoWhatsApp(token))?.data || []));
     } catch {
       // Only the "Not on WhatsApp" marks are missing then.
+    }
+    try {
+      setPopup((await fetchPopupCounts(token))?.data || null);
+    } catch {
+      // Only the counts of the popup are missing then.
     }
     try {
       const [shopLeads, votes] = await Promise.all([fetchTop20Leads(token), fetchTop20VoteCounts(token)]);
@@ -395,6 +402,12 @@ function CrmPage({ token, canEdit, canUpload, canEditContest }) {
     <div className="users-page t20l ml-page">
       {tabs}
       <Banner message={unknown && unknownError ? { type: 'error', text: unknownError } : banner} />
+      {source === 'WEBSITE' && popup && (
+        <dl className="crm-popup" aria-label="Diva AI popup on the website">
+          <div><dt>Diva popup</dt><dd>Until now</dd><dd>Today</dd></div>
+          {Object.entries(POPUP).map(([key, label]) => <div key={key}><dt>{label}</dt><dd><b>{popup.total[key]}</b></dd><dd>{popup.today[key]}</dd></div>)}
+        </dl>
+      )}
       <div className="ml-counts">
         {COUNTS.map(({ filter, label, test, alert }) => {
           const count = fromSource.filter(test).length;

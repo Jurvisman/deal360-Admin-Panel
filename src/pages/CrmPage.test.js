@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CrmPage from './CrmPage';
-import { fetchNoWhatsApp, setNoWhatsApp } from '../services/adminApi';
+import { fetchNoWhatsApp, fetchPopupCounts, setNoWhatsApp } from '../services/adminApi';
 import { MemoryRouter } from 'react-router-dom';
 import { announceTop20Winners, fetchCrmLeads, fetchTop20Contest, fetchTop20Leads, fetchTop20VoteCounts, fetchTop20Votes, fetchUnknownLeads, importUnknownLeads, updateCrmLead, updateTop20Lead, updateUnknownLead } from '../services/adminApi';
 
-jest.mock('../services/adminApi', () => ({ fetchNoWhatsApp: jest.fn(), setNoWhatsApp: jest.fn(), fetchCrmLeads: jest.fn(), updateCrmLead: jest.fn(), importMetaLeads: jest.fn(),
+jest.mock('../services/adminApi', () => ({ fetchNoWhatsApp: jest.fn(), fetchPopupCounts: jest.fn(), setNoWhatsApp: jest.fn(), fetchCrmLeads: jest.fn(), updateCrmLead: jest.fn(), importMetaLeads: jest.fn(),
   announceTop20Winners: jest.fn(), fetchTop20Contest: jest.fn(), fetchTop20Leads: jest.fn(), fetchTop20VoteCounts: jest.fn(), fetchTop20Votes: jest.fn(),
   hideTop20Winners: jest.fn(), setTop20VoteCounted: jest.fn(), updateTop20Lead: jest.fn(), fetchUnknownLeads: jest.fn(), importUnknownLeads: jest.fn(), updateUnknownLead: jest.fn() }));
 
@@ -23,6 +23,7 @@ const show = (props) => render(<MemoryRouter><CrmPage token="t" canEdit canUploa
 beforeEach(() => {
   fetchNoWhatsApp.mockResolvedValue({ data: [] });
   setNoWhatsApp.mockResolvedValue({});
+  fetchPopupCounts.mockResolvedValue({ data: { today: { SEEN: 12, NOT_NOW: 8, NUMBER: 1 }, total: { SEEN: 340, NOT_NOW: 251, NUMBER: 19 } } });
   fetchUnknownLeads.mockResolvedValue({ data: [] });
   fetchTop20Leads.mockResolvedValue({ data: SHOPS });
   fetchTop20VoteCounts.mockResolvedValue({ data: { 5: 45 } });
@@ -42,6 +43,20 @@ test('the tabs show where people came from', async () => {
   fireEvent.click(screen.getByRole('button', { name: /^Website ?1/ }));
   expect(screen.queryByText('Ganesh Kirana')).toBeNull();
   expect(screen.getByText('Paid')).toBeTruthy();
+});
+
+test('the Website tab shows the counts of the popup, and works without them', async () => {
+  const { unmount } = show();
+  await screen.findByText('Ganesh Kirana');
+  expect(screen.queryByText('Diva popup')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /^Website ?1/ }));
+  expect((await screen.findByText('Not now')).parentElement.textContent).toBe('Not now2518');
+  unmount();
+  fetchPopupCounts.mockRejectedValue(new Error('down'));
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: /^Website ?1/ }));
+  expect(await screen.findByText('Patel Dairy')).toBeTruthy();
+  expect(screen.queryByText('Diva popup')).toBeNull();
 });
 
 test('saves what happened, by mobile number', async () => {
