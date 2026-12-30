@@ -710,6 +710,8 @@ export const setTop20VoteCounted = (token, voteId, counted) =>
 // All sales leads in one list, one row for each mobile number.
 export const fetchCrmLeads = (token) => request('/admin/crm/leads', { token });
 
+export const addCrmLead = (token, lead) => request('/admin/crm/leads', { method: 'POST', body: lead, token });
+
 export const updateCrmLead = (token, phone, changes) =>
   request(`/admin/crm/leads/${encodeURIComponent(phone)}`, { method: 'PATCH', body: changes, token });
 

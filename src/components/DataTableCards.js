@@ -29,21 +29,29 @@ export const cardLayout = (columns) => {
 
 const cell = (col, row, index) => (col.render ? col.render(row[col.key], row, index) : (row[col.key] ?? '-'));
 
+/** One list with every order in plain words. */
+export const SortSelect = ({ sort }) => (
+  <select className="dt-sort" aria-label="Sort by" value={sort.value} onChange={(e) => sort.onChange(e.target.value)}>
+    {sort.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+  </select>
+);
+
 /**
  * The rows of a DataTable on a phone: one card for each row, so nothing has to be scrolled sideways.
  * A page can draw the inside of its own card with `renderCard(row, actions)`.
  */
-function DataTableCards({ columns, rows, total, keyExtractor, onRowClick, sortKey, sortOrder, onSort, renderCard }) {
+function DataTableCards({ columns, rows, total, keyExtractor, onRowClick, sort, sortKey, sortOrder, onSort, renderCard }) {
   const [openKeys, setOpenKeys] = useState({});
   const { check, image, title, actions, rest } = cardLayout(columns);
   const sortable = columns.filter((col) => col.sortable && headerText(col));
 
   return (
     <div className="dt-cards datatable-gsc-table">
-      {(check || sortable.length > 0) && (
+      {(check || sort || sortable.length > 0) && (
         <div className="dt-cards-top">
           {check && typeof check.header !== 'string' ? <span className="dt-cards-all">{check.header} Select all</span> : <span>{total} total</span>}
-          {sortable.length > 0 && (
+          {sort && <span className="dt-cards-sort"><SortSelect sort={sort} /></span>}
+          {!sort && sortable.length > 0 && (
             <span className="dt-cards-sort">
               <select aria-label="Sort by" value={sortKey || ''} onChange={(e) => onSort(e.target.value || null, 'asc')}>
                 <option value="">Sort by</option>

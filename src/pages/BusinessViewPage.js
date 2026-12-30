@@ -17,7 +17,7 @@ import './People.css';
 import './Business.css';
 
 const TABS = [['', 'Overview'], ['kyc', 'KYC'], ['products', 'Products and services'], ['money', 'Orders and money'], ['leads', 'Leads']];
-const SOURCES = { META: 'Meta ads', WEBSITE: 'the website', APP: 'the app form' };
+const SOURCES = { META: 'Meta ads', WEBSITE: 'the website', APP: 'the app form', MANUAL: 'our team' };
 // The server sends UTC times without saying so. A plain date stays as it is.
 const utc = (value) => (/T[\d:.]+$/.test(value || '') ? `${value}Z` : value);
 const dateText = (value) => dayText(utc(value));

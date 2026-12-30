@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CrmPage from './CrmPage';
-import { fetchNoWhatsApp, fetchPopupCounts, setNoWhatsApp } from '../services/adminApi';
+import { addCrmLead, fetchNoWhatsApp, fetchPopupCounts, setNoWhatsApp } from '../services/adminApi';
 import { MemoryRouter } from 'react-router-dom';
 import { announceTop20Winners, fetchCrmLeads, fetchTop20Contest, fetchTop20Leads, fetchTop20VoteCounts, fetchTop20Votes, fetchUnknownLeads, importUnknownLeads, updateCrmLead, updateTop20Lead, updateUnknownLead } from '../services/adminApi';
 
-jest.mock('../services/adminApi', () => ({ fetchNoWhatsApp: jest.fn(), fetchPopupCounts: jest.fn(), setNoWhatsApp: jest.fn(), fetchCrmLeads: jest.fn(), updateCrmLead: jest.fn(), importMetaLeads: jest.fn(),
+jest.mock('../services/adminApi', () => ({ addCrmLead: jest.fn(), fetchNoWhatsApp: jest.fn(), fetchPopupCounts: jest.fn(), setNoWhatsApp: jest.fn(), fetchCrmLeads: jest.fn(), updateCrmLead: jest.fn(), importMetaLeads: jest.fn(),
   announceTop20Winners: jest.fn(), fetchTop20Contest: jest.fn(), fetchTop20Leads: jest.fn(), fetchTop20VoteCounts: jest.fn(), fetchTop20Votes: jest.fn(),
   hideTop20Winners: jest.fn(), setTop20VoteCounted: jest.fn(), updateTop20Lead: jest.fn(), fetchUnknownLeads: jest.fn(), importUnknownLeads: jest.fn(), updateUnknownLead: jest.fn() }));
 
@@ -23,7 +23,7 @@ const show = (props) => render(<MemoryRouter><CrmPage token="t" canEdit canUploa
 beforeEach(() => {
   fetchNoWhatsApp.mockResolvedValue({ data: [] });
   setNoWhatsApp.mockResolvedValue({});
-  fetchPopupCounts.mockResolvedValue({ data: { today: { SEEN: 12, NOT_NOW: 8, NUMBER: 1 }, total: { SEEN: 340, NOT_NOW: 251, NUMBER: 19 } } });
+  fetchPopupCounts.mockResolvedValue({ data: { today: { SEEN: 12, YES: 2, NOT_NOW: 8, NUMBER: 1 }, total: { SEEN: 340, YES: 41, NOT_NOW: 251, NUMBER: 19 } } });
   fetchUnknownLeads.mockResolvedValue({ data: [] });
   fetchTop20Leads.mockResolvedValue({ data: SHOPS });
   fetchTop20VoteCounts.mockResolvedValue({ data: { 5: 45 } });
@@ -51,12 +51,90 @@ test('the Website tab shows the counts of the popup, and works without them', as
   expect(screen.queryByText('Diva popup')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /^Website ?1/ }));
   expect((await screen.findByText('Not now')).parentElement.textContent).toBe('Not now2518');
+  expect(screen.getByText('Said yes').parentElement.textContent).toBe('Said yes412');
+  expect(screen.getByText('No answer').parentElement.textContent).toBe('No answer482');
   unmount();
   fetchPopupCounts.mockRejectedValue(new Error('down'));
   show();
   fireEvent.click(await screen.findByRole('button', { name: /^Website ?1/ }));
   expect(await screen.findByText('Patel Dairy')).toBeTruthy();
   expect(screen.queryByText('Diva popup')).toBeNull();
+});
+
+test('a follow-up asks what it is for, and the list can be filtered by it', async () => {
+  updateCrmLead.mockImplementation(async (token, phone, changes) => ({ data: { ...LEADS[0], ...changes } }));
+  show();
+  await screen.findByText('Ganesh Kirana');
+  fireEvent.click(screen.getByText('Ganesh Kirana'));
+  const box = within(screen.getByRole('dialog'));
+  expect(box.queryByText('What is the follow-up for?')).toBeNull();
+  fireEvent.change(box.getByLabelText('Status'), { target: { value: 'FOLLOW_UP' } });
+  updateCrmLead.mockClear();
+  fireEvent.click(box.getByRole('button', { name: 'Save' }));
+  expect(box.getByRole('alert').textContent).toBe('Choose what the follow-up is for');
+  expect(updateCrmLead).not.toHaveBeenCalled();
+  fireEvent.click(box.getByRole('button', { name: 'Get photos' }));
+  fireEvent.click(box.getByRole('button', { name: 'MPOS' }));
+  fireEvent.click(box.getByRole('button', { name: 'Other' }));
+  fireEvent.change(box.getByLabelText('Write what it is for'), { target: { value: 'Price, and offer' } });
+  await act(async () => { fireEvent.click(box.getByRole('button', { name: 'Save' })); });
+  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', expect.objectContaining({ status: 'FOLLOW_UP', followUpFor: 'MPOS, Get photos, Price, and offer' }));
+  expect(screen.getByText('MPOS, Get photos, Price, and offer')).toBeTruthy();
+  const filter = (value) => fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value } });
+  filter('FOR:ERP');
+  expect(screen.queryByText('Ganesh Kirana')).toBeNull();
+  filter('FOR:MPOS');
+  expect(screen.getByText('Ganesh Kirana')).toBeTruthy();
+  expect(screen.queryByText('Patel Dairy')).toBeNull();
+});
+
+test('the order can be chosen in one list or on the column, and stays', async () => {
+  localStorage.removeItem('deal360_crm_sort_known');
+  const { container, unmount } = show();
+  await screen.findByText('Ganesh Kirana');
+  const names = () => [...container.querySelectorAll('.ml-name b')].map((b) => b.textContent);
+  expect(names()).toEqual(['Ganesh Kirana', 'Patel Dairy']);
+  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'name:desc' } });
+  expect(names()).toEqual(['Patel Dairy', 'Ganesh Kirana']);
+  fireEvent.click(screen.getByText('Last came'));
+  expect(screen.getByLabelText('Sort by').value).toBe('lastCameAt:desc');
+  fireEvent.click(screen.getByText('Last came'));
+  expect(names()).toEqual(['Patel Dairy', 'Ganesh Kirana']);
+  unmount();
+  show();
+  await screen.findByText('Ganesh Kirana');
+  expect(screen.getByLabelText('Sort by').value).toBe('lastCameAt:asc');
+  localStorage.removeItem('deal360_crm_sort_known');
+});
+
+test('a lead can be added by hand, but not twice', async () => {
+  addCrmLead.mockImplementation(async (token, lead) => ({ data: { ...lead, lastCameAt: '2026-12-30T10:00:00', visits: [visit('MANUAL', 'Added by our team')] } }));
+  show();
+  await screen.findByText('Ganesh Kirana');
+  fireEvent.click(screen.getByRole('button', { name: '+ Add lead' }));
+  const box = within(screen.getByRole('dialog'));
+  const type = (label, value) => fireEvent.change(box.getByLabelText(label), { target: { value } });
+  const save = () => act(async () => { fireEvent.click(box.getByRole('button', { name: 'Save lead' })); });
+  await save();
+  expect(box.getByRole('alert').textContent).toMatch(/10-digit/);
+  type('Mobile number', '+91 98000 00001');
+  expect(box.getByRole('status').textContent).toMatch(/Already in the CRM: Ganesh Kirana/);
+  expect(box.getByRole('button', { name: 'Save lead' }).disabled).toBe(true);
+  type('Mobile number', '098000 00077');
+  await save();
+  expect(box.getByRole('alert').textContent).toMatch(/shop name/);
+  expect(addCrmLead).not.toHaveBeenCalled();
+  type('Shop name', 'Maa Hardware');
+  expect(box.queryByLabelText('Write how they came')).toBeNull();
+  type('How they came', 'Other');
+  type('Write how they came', ' Exhibition in Surat ');
+  await save();
+  expect(addCrmLead).toHaveBeenCalledWith('t', expect.objectContaining({ phone: '9800000077', shopName: 'Maa Hardware', cameBy: 'Exhibition in Surat', status: 'NEW' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText('Maa Hardware is added.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^Manual ?1/ }));
+  expect(screen.getByText('Maa Hardware')).toBeTruthy();
+  expect(screen.queryByText('Ganesh Kirana')).toBeNull();
 });
 
 test('saves what happened, by mobile number', async () => {
@@ -67,7 +145,7 @@ test('saves what happened, by mobile number', async () => {
   fireEvent.change(box.getByLabelText('Status'), { target: { value: 'DEMO_SCHEDULED' } });
   fireEvent.change(box.getByLabelText('Notes'), { target: { value: 'Demo on Monday' } });
   await act(async () => { fireEvent.click(box.getByRole('button', { name: 'Save' })); });
-  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'DEMO_SCHEDULED', nextFollowUpOn: '', assignedTo: '', notes: 'Demo on Monday' });
+  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'DEMO_SCHEDULED', nextFollowUpOn: '', followUpFor: '', assignedTo: '', notes: 'Demo on Monday' });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.getByText('Demo fixed', { selector: '.t20l-chip' })).toBeTruthy();
 });
@@ -155,7 +233,7 @@ test('a call that was not received comes back the next day', async () => {
   expect(box.getByLabelText('Next follow-up date').value).toBe(day(1));
   fireEvent.change(box.getByLabelText('Next follow-up date'), { target: { value: day(3) } });
   await act(async () => { fireEvent.click(box.getByRole('button', { name: 'Save' })); });
-  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'NO_ANSWER', nextFollowUpOn: day(3), assignedTo: '', notes: '' });
+  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'NO_ANSWER', nextFollowUpOn: day(3), followUpFor: '', assignedTo: '', notes: '' });
   expect(await screen.findByText('Call not received', { selector: '.t20l-chip' })).toBeTruthy();
 });
 
@@ -192,7 +270,7 @@ test('the Top 20 tab has only shops, the CRM status, and saves it for the whole 
   fireEvent.change(box.getByLabelText('Status'), { target: { value: 'DONE' } });
   await act(async () => { fireEvent.click(box.getByRole('button', { name: 'Save' })); });
   expect(updateTop20Lead).toHaveBeenCalledWith('t', 5, expect.objectContaining({ shopName: 'Ganesh Kirana', status: 'DONE' }));
-  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'DONE', notes: 'Asked for the price', assignedTo: '', nextFollowUpOn: '' });
+  expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'DONE', notes: 'Asked for the price', assignedTo: '', nextFollowUpOn: '', followUpFor: '' });
 });
 
 test('winners are announced from the Top 20 tab', async () => {

@@ -43,8 +43,8 @@ test('new people are counted once, on the first day they came', () => {
     { visits: [visit('META', -40)] },
   ]);
   expect(points).toHaveLength(14);
-  expect(points[11].values).toEqual([1, 0, 0]);
-  expect(points[13].values).toEqual([0, 0, 1]);
+  expect(points[11].values).toEqual([1, 0, 0, 0]);
+  expect(points[13].values).toEqual([0, 0, 1, 0]);
   expect(points.flatMap((point) => point.values).reduce((a, b) => a + b)).toBe(2);
 });
 
@@ -88,7 +88,7 @@ test('a lead counts once, at the first place it came from, and small plans share
     { visits: [{ source: 'WEBSITE', what: 'Top 20', at: '2026-12-01T09:00:00' }] },
     { visits: [{ source: 'LIST', what: 'Excel', at: '2026-12-01T09:00:00' }] },
   ]);
-  expect(sources.map((slice) => slice.value)).toEqual([1, 1, 0]);
+  expect(sources.map((slice) => slice.value)).toEqual([1, 1, 0, 0]);
   expect(places).toEqual([{ label: 'Facebook ad', value: 1 }, { label: 'Top 20', value: 1 }]);
   const plans = planSlices([9, 8, 7, 6, 2, 1].map((value, i) => ({ name: `Plan ${i}`, value })));
   expect(plans).toHaveLength(5);

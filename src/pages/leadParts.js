@@ -85,7 +85,7 @@ export const Dialog = ({ label, className, onClose, children }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className={`t20l-back ${className === 't20l-box' ? 't20l-mid' : ''}`} role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={`t20l-back ${className.startsWith('t20l-box') ? 't20l-mid' : ''}`} role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`${className} t20l`} role="dialog" aria-modal="true" aria-label={label}>{children}</div>
     </div>
   );

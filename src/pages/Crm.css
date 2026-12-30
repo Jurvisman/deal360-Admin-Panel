@@ -78,7 +78,7 @@
 .t20l-box .t20l-plain.wt-sure{border-color:#B91C1C;color:#B91C1C}
 
 /* Counts of the website popup, on the Website tab */
-.crm-popup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:12px 16px;border:1px solid #E5E7EB;border-radius:12px;background:#fff;color:#475569;font-size:13px}
+.crm-popup{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0;padding:12px 16px;border:1px solid #E5E7EB;border-radius:12px;background:#fff;color:#475569;font-size:13px}
 .crm-popup dt,.crm-popup dd{margin:0;line-height:1.7}
 .crm-popup dt{font-weight:600}
 .crm-popup dd{font-variant-numeric:tabular-nums}
@@ -86,4 +86,36 @@
 .crm-popup b{color:#0F172A;font-size:18px;line-height:1}
 .crm-popup dd:nth-of-type(1){line-height:28px}
 .crm-popup div:first-child dt{color:#0F172A}
-@media (max-width:640px){.crm-popup{padding:10px 12px;font-size:12.5px;gap:8px}}
+@media (max-width:640px){.crm-popup{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 12px;font-size:12.5px;gap:10px 8px}}
+
+@media (min-width:721px) and (max-width:1500px){.ml-page .datatable-gsc-table :is(th,td){padding-inline:9px}}
+@media (max-width:640px){.crm-tabs button{padding:0 4px;font-size:13px}.crm-tabs span{margin-left:3px}}
+
+/* Add lead */
+.t20l-box.is-add{width:min(720px,100%)}
+.crm-add header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.crm-add fieldset{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;margin:0 0 16px;padding:0;border:0}
+.crm-add label{min-width:0;color:#0F172A;font-size:13.5px;font-weight:600}
+.crm-add :is(input,select,textarea){display:block;width:100%;height:38px;margin-top:5px;padding:0 11px;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:9px;background:#fff;color:#0F172A;font:inherit;font-size:14px;font-weight:400}
+.crm-add textarea{height:auto;min-height:62px;padding:9px 11px;resize:vertical}
+.crm-add [aria-invalid=true]{border-color:#B91C1C}
+.crm-add .is-wide,.crm-there{grid-column:1/-1}
+.crm-there{margin:0;color:#334155;font-size:14px}
+.crm-there button{min-height:32px;padding:0 6px;border:0;background:none;color:#4F35C3;font:inherit;font-weight:700;cursor:pointer}
+@media (max-width:640px){
+.crm-add fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.crm-add fieldset>label:first-child{grid-column:1/-1}
+.crm-add .t20l-result-act button{flex:1}
+}
+@media (max-width:720px){.ml-page .ml-tools .crm-add-open{grid-column:1/-1;grid-row:3}}
+
+/* What a follow-up is for (FollowUpFor.js) */
+.fu-for{margin:0 0 14px;color:#0F172A;font-size:14px}
+.fu-for>b{display:block;margin-bottom:7px;font-weight:600}
+.fu-for>div{display:flex;flex-wrap:wrap;gap:7px}
+.fu-for button{height:36px;padding:0 13px;border:1px solid #CBD5E1;border-radius:9px;background:#fff;color:#334155;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.fu-for button[aria-pressed=true]{border-color:#6345ED;background:#F1EEFF;color:#4F35C3}
+.fu-for input{display:block;width:100%;height:42px;margin-top:9px;padding:0 12px;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:9px;background:#fff;color:#0F172A;font:inherit;font-weight:400}
+.crm-add .fu-for{grid-column:1/-1;margin:0;font-size:13.5px}
+.ml-page td .fu-text{max-width:170px;white-space:normal;color:#0F172A}
+@media (max-width:640px){.fu-for button{height:40px}}

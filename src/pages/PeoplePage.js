@@ -10,7 +10,7 @@ import { CreateUserModal } from './UserDirectoryPage';
 import './People.css';
 
 const STAGES = ['KYC', 'PRODUCT', 'PLAN', 'ORDER', 'BILL', 'RUNNING'];
-const SOURCES = { META: 'Meta ads', WEBSITE: 'Website', APP: 'App form' };
+const SOURCES = { META: 'Meta ads', WEBSITE: 'Website', APP: 'App form', MANUAL: 'Added by us' };
 const DOING = {
   BUYS: ['Buys', 'is-green'], CART: ['Cart not paid', 'is-amber'], LOOKING: ['Only looking', ''], NO_OTP: ['OTP not done', 'is-red'], BLOCKED: ['Blocked', 'is-red'],
 };
