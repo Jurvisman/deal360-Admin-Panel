@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Banner } from '../components';
 import { fetchCrmLeads, fetchNoWhatsApp, fetchToday, fetchTodayNumbers, getDashboardOverview, saveMerchantCall, undoMerchantCall, updateCrmLead } from '../services/adminApi';
 import { PhoneIcon, STATUSES, WhatsAppIcon, dateText, isDue, isLate, today, tomorrow, waLink } from './leadParts';
+import { reasonOf } from './FollowUpFor';
 import WhatsAppTemplates from './WhatsAppTemplates';
 import { Bars, Columns, Donut, PIE, count, rupees, useSeen } from './TodayCharts';
 import TodayOverview from './TodayOverview';
@@ -54,14 +55,14 @@ export const workList = (merchants, leads) => {
   return { ...groups, all: CHIPS.flatMap(([key]) => groups[key]) };
 };
 
-const SOURCES = [['META', 'Meta ads', '#5B34E6'], ['WEBSITE', 'Website', '#0E9F6E'], ['APP', 'App', '#E08A00']];
+const SOURCES = [['META', 'Meta ads', '#5B34E6'], ['WEBSITE', 'Website', '#0E9F6E'], ['APP', 'App', '#E08A00'], ['MANUAL', 'Added by us', '#2F80C2']];
 
 /** How many people came for the first time on each of the last days, by where they came from. */
 export const newPeople = (leads, days = 14) => {
   const points = Array.from({ length: days }, (_, index) => {
     const date = new Date();
     date.setDate(date.getDate() - (days - 1 - index));
-    return { key: date.toLocaleDateString('en-CA'), label: date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), full: date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' }), values: [0, 0, 0] };
+    return { key: date.toLocaleDateString('en-CA'), label: date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), full: date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' }), values: SOURCES.map(() => 0) };
   });
   const byDay = new Map(points.map((point) => [point.key, point]));
   leads.forEach((lead) => {
@@ -83,6 +84,7 @@ const CallRow = ({ person, onWhatsApp, onCall }) => {
       <div className="td-who">
         <Link to={person.kind ? `/admin/businesses/${person.userId}` : `/admin/crm?q=${person.phone}`}>{title(person)}</Link>
         <small>{text}</small>
+        {!person.kind && reasonOf(person) && <small>Follow-up for: {reasonOf(person)}</small>}
         {person.notes && <small className="td-note">{person.notes}</small>}
         {onCall && (
           <div className="td-after">

@@ -214,6 +214,18 @@
   }
 }
 
+/* The order of the rows, next to the filter (components/DataTable.js) */
+.datatable-toolbar-left .dt-sort {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0F172A;
+  font: inherit;
+  font-size: 14px;
+}
+
 /* ---------- One card for each row (components/DataTableCards.js) ---------- */
 .dt-cards {
   padding: 0 10px 4px;

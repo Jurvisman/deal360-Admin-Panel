@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import DataTableCards from './DataTableCards';
+import DataTableCards, { SortSelect } from './DataTableCards';
 import { useIsPhone } from './useIsPhone';
 
 /* ── Lightweight Inline SVG Icons (Zero external dependency) ─── */
@@ -102,13 +102,16 @@ export function DataTable({
   emptyDescription = 'There are no matching entries to display at this time.',
   className = '',
   onRowClick = null,
+  sort = null, // { value: 'column:asc', options: [[value, label]], onChange }: the page sorts the rows itself
   renderCard, // the inside of a card on phones, see DataTableCards
   keyExtractor = (row, index) => row?.id ?? row?._id ?? index,
 }) {
   const isPhone = useIsPhone();
   // Local sort state
-  const [sortKey, setSortKey] = useState(null);
-  const [sortOrder, setSortOrder] = useState('asc'); // 'asc' | 'desc'
+  const [localSortKey, setSortKey] = useState(null);
+  const [localSortOrder, setSortOrder] = useState('asc'); // 'asc' | 'desc'
+  const [sortKey, sortOrder] = sort ? sort.value.split(':') : [localSortKey, localSortOrder];
+  const sortsItself = !sort;
   const [localSearch, setLocalSearch] = useState('');
   const [localPage, setLocalPage] = useState(0);
 
@@ -136,6 +139,12 @@ export function DataTable({
 
   const handleSort = (key, sortable) => {
     if (!sortable) return;
+    if (sort) {
+      const own = sort.options.map(([value]) => value).filter((value) => value.startsWith(`${key}:`));
+      const next = own.find((value) => value !== sort.value); // the other direction, when this column is already in use
+      if (next) sort.onChange(next);
+      return;
+    }
     if (sortKey === key) {
       setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
@@ -155,7 +164,7 @@ export function DataTable({
       );
     }
 
-    if (sortKey) {
+    if (sortsItself && sortKey) {
       result.sort((a, b) => {
         const valA = a[sortKey];
         const valB = b[sortKey];
@@ -173,7 +182,7 @@ export function DataTable({
     }
 
     return result;
-  }, [data, onSearchChange, localSearch, sortKey, sortOrder]);
+  }, [data, onSearchChange, localSearch, sortsItself, sortKey, sortOrder]);
 
   // Total count calculation
   const total = useMemo(() => {
@@ -213,7 +222,10 @@ export function DataTable({
       {/* ── Top Toolbar: Left (Filters/Tabs) & Right (Search/Buttons) ── */}
       {(!hideSearch || toolbarLeft || toolbarRight) && (
         <div className="datatable-toolbar-wrapper">
-          <div className="datatable-toolbar-left">{toolbarLeft}</div>
+          <div className="datatable-toolbar-left">
+            {toolbarLeft}
+            {sort && !isPhone && <SortSelect sort={sort} />}
+          </div>
 
           <div className="datatable-toolbar-right">
             {!hideSearch && (
@@ -257,6 +269,7 @@ export function DataTable({
           renderCard={renderCard}
           keyExtractor={keyExtractor}
           onRowClick={onRowClick}
+          sort={sort}
           sortKey={sortKey}
           sortOrder={sortOrder}
           onSort={(key, order) => { setSortKey(key); setSortOrder(order); }}

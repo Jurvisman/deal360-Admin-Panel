@@ -11,6 +11,7 @@ import {
   setTop20VoteCounted,
   updateTop20Lead,
 } from '../services/adminApi';
+import FollowUpFor, { hasFollowUp, REASON_ERROR, reasonMissing, reasonOf } from './FollowUpFor';
 import { PhoneIcon, STATUSES, whatsAppUrl } from './leadParts';
 import { WhatsAppBox, WhatsAppCell, guideWaits, shopLink, thanksWaits } from './Top20WhatsApp';
 import './Top20Leads.css';
@@ -163,10 +164,11 @@ const Winners = ({ contest, canEdit, onAnnounce, onHide }) => {
 };
 
 /** One lead: call or WhatsApp it, then write down what happened. */
-const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onWhatsApp, onClose }) => {
+const LeadDrawer = ({ lead, startStatus, asksReason, token, canEdit, onSave, onVotesChanged, onWhatsApp, onClose }) => {
   const [f, setF] = useState({
-    status: lead.status,
+    status: startStatus || lead.status,
     nextFollowUpOn: lead.nextFollowUpOn || '',
+    ...(asksReason && { followUpFor: lead.followUpFor || '' }),
     assignedTo: lead.assignedTo || '',
     notes: lead.notes || '',
     ...(lead.type === 'SHOP' && { shopName: lead.shopName, shopType: lead.shopType || '', area: lead.area || '' }),
@@ -183,6 +185,10 @@ const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onWhatsApp, 
 
   const save = async (e) => {
     e.preventDefault();
+    if (asksReason && reasonMissing(f)) {
+      setErr(REASON_ERROR);
+      return;
+    }
     setBusy(true);
     setErr('');
     try {
@@ -248,7 +254,7 @@ const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onWhatsApp, 
                 {lead.photoUrl && <button type="button" className="no" disabled={busy} onClick={() => change({ removePhoto: 'true' })}>Remove photo</button>}
               </div>
             )}
-            {err && <p className="t20l-err" role="alert">{err}</p>}
+            {err && err !== REASON_ERROR && <p className="t20l-err" role="alert">{err}</p>}
           </div>
         )}
         <form onSubmit={save}>
@@ -262,6 +268,8 @@ const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onWhatsApp, 
             )}
             <label>Status<select value={f.status} onChange={put('status')}>{Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label>Next follow-up date<input type="date" value={f.nextFollowUpOn} onChange={put('nextFollowUpOn')} /></label>
+            {asksReason && hasFollowUp(f) && <FollowUpFor value={f.followUpFor} onChange={(value) => { setF((old) => ({ ...old, followUpFor: value })); setErr(''); }} />}
+            {asksReason && err === REASON_ERROR && <p className="t20l-err" role="alert">{err}</p>}
             <label>Assigned to<input value={f.assignedTo} onChange={put('assignedTo')} maxLength={120} placeholder="Who will call?" /></label>
             <label>Notes<textarea rows={4} value={f.notes} onChange={put('notes')} maxLength={4000} placeholder="What did they say?" /></label>
             {err && lead.type !== 'SHOP' && <p className="t20l-err" role="alert">{err}</p>}
@@ -275,7 +283,7 @@ const LeadDrawer = ({ lead, token, canEdit, onSave, onVotesChanged, onWhatsApp, 
 };
 
 // What the team wrote about a person. In the CRM it is the same for every form of that person.
-const FOLLOW_UP_FIELDS = ['status', 'notes', 'assignedTo', 'nextFollowUpOn'];
+const FOLLOW_UP_FIELDS = ['status', 'notes', 'assignedTo', 'nextFollowUpOn', 'followUpFor'];
 const only = (source, keys) => Object.fromEntries(keys.filter((key) => key in source).map((key) => [key, source[key]]));
 
 /**
@@ -295,6 +303,7 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
   const [pageSize, setPageSize] = useState(25);
   const [menuRow, setMenuRow] = useState(null);
   const [openId, setOpenId] = useState(null);
+  const [startStatus, setStartStatus] = useState(''); // a follow-up from the menu first needs its reason
   const [chatId, setChatId] = useState(null); // the shop whose WhatsApp messages are open
 
   const load = useCallback(async () => {
@@ -338,7 +347,7 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
       .catch((err) => setMessage({ type: 'error', text: `WhatsApp opened, but the date was not saved. ${err.message || ''}`.trim() }));
   };
 
-  const closeDrawer = useCallback(() => setOpenId(null), []);
+  const closeDrawer = useCallback(() => { setOpenId(null); setStartStatus(''); }, []);
   const closeChat = useCallback(() => setChatId(null), []);
   const announce = async () => {
     await announceTop20Winners(token);
@@ -366,7 +375,12 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
   const chatLead = leads.find((lead) => lead.id === chatId);
   const photo = (lead) => (lead.photoUrl ? <img src={photoSrc(lead.photoUrl)} alt="" loading="lazy" /> : <i>{(lead.shopName || lead.name || '?').charAt(0).toUpperCase()}</i>);
   const place = (lead) => [lead.shopType, lead.area].filter(Boolean).join(', ');
-  const followUp = (lead) => lead.nextFollowUpOn && <small className={isLate(lead) ? 't20l-late' : ''}>{isLate(lead) ? 'Late' : 'Follow-up'}: {dayText(lead.nextFollowUpOn)}</small>;
+  const followUp = (lead) => (
+    <>
+      {lead.nextFollowUpOn && <small className={isLate(lead) ? 't20l-late' : ''}>{isLate(lead) ? 'Late' : 'Follow-up'}: {dayText(lead.nextFollowUpOn)}</small>}
+      {reasonOf(lead) && <small className="fu-text">For: {reasonOf(lead)}</small>}
+    </>
+  );
 
   const columns = [
     {
@@ -417,7 +431,7 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
             onToggle={setMenuRow}
             actions={[
               { label: 'Open details', onClick: () => setOpenId(lead.id) },
-              ...(canEdit ? Object.entries(STATUSES).filter(([value]) => value !== lead.status).map(([value, label]) => ({ label: `Mark: ${label}`, onClick: () => setLeadStatus(lead.id, value) })) : []),
+              ...(canEdit ? Object.entries(STATUSES).filter(([value]) => value !== lead.status).map(([value, label]) => ({ label: `Mark: ${label}`, onClick: () => { if (onPersonSave && reasonMissing({ ...lead, status: value })) { setStartStatus(value); setOpenId(lead.id); } else setLeadStatus(lead.id, value); } })) : []),
             ]}
           />
         </div>
@@ -481,7 +495,7 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
           </select>
         )}
       />
-      {openLead && <LeadDrawer key={openLead.id} lead={openLead} token={token} canEdit={canEdit} onSave={save} onVotesChanged={load} onWhatsApp={setChatId} onClose={chatId ? undefined : closeDrawer} />}
+      {openLead && <LeadDrawer key={openLead.id} lead={openLead} startStatus={startStatus} asksReason={!!onPersonSave} token={token} canEdit={canEdit} onSave={save} onVotesChanged={load} onWhatsApp={setChatId} onClose={chatId ? undefined : closeDrawer} />}
       {chatLead && <WhatsAppBox key={`wa${chatLead.id}`} lead={chatLead} votingClosed={!!contest?.closed} onOpened={(kind) => whatsAppOpened(chatLead, kind)} onClose={closeChat} />}
     </div>
   );
