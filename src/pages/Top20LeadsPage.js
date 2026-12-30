@@ -11,7 +11,7 @@ import {
   setTop20VoteCounted,
   updateTop20Lead,
 } from '../services/adminApi';
-import { STATUSES, whatsAppUrl } from './leadParts';
+import { PhoneIcon, STATUSES, whatsAppUrl } from './leadParts';
 import { WhatsAppBox, WhatsAppCell, guideWaits, shopLink, thanksWaits } from './Top20WhatsApp';
 import './Top20Leads.css';
 import './MetaLeads.css';
@@ -23,7 +23,8 @@ const SHOP_TYPES = ['Kirana', 'Medical', 'Bakery', 'Fashion', 'Mobile', 'Hardwar
 const REFRESH_MS = 60000;
 
 const photoSrc = (url) => (url && url.startsWith('/') ? `${API_ORIGIN}${url}` : url);
-const dateText = (value) => (value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const dayText = (value) => (value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '');
+const timeText = (value) => (value ? new Date(value).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '');
 const dateTimeText = (value) => (value ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd, local time
 const isLate = (lead) => !!lead.nextFollowUpOn && lead.nextFollowUpOn < today() && !['DONE', 'NOT_INTERESTED'].includes(lead.status);
@@ -363,7 +364,9 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
 
   const openLead = leads.find((lead) => lead.id === openId);
   const chatLead = leads.find((lead) => lead.id === chatId);
-  const shopType = { key: 'shopType', header: 'Shop type', sortable: true, render: (_, lead) => <div>{lead.shopType || '-'}<small>{lead.area}</small></div> };
+  const photo = (lead) => (lead.photoUrl ? <img src={photoSrc(lead.photoUrl)} alt="" loading="lazy" /> : <i>{(lead.shopName || lead.name || '?').charAt(0).toUpperCase()}</i>);
+  const place = (lead) => [lead.shopType, lead.area].filter(Boolean).join(', ');
+  const followUp = (lead) => lead.nextFollowUpOn && <small className={isLate(lead) ? 't20l-late' : ''}>{isLate(lead) ? 'Late' : 'Follow-up'}: {dayText(lead.nextFollowUpOn)}</small>;
 
   const columns = [
     {
@@ -372,8 +375,8 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
       sortable: true,
       render: (_, lead) => (
         <div className="t20l-shop">
-          {lead.photoUrl ? <img src={photoSrc(lead.photoUrl)} alt="" loading="lazy" /> : <i>{(lead.shopName || lead.name || '?').charAt(0).toUpperCase()}</i>}
-          <div><b>{lead.shopName || 'Not given yet'}</b><small>{lead.name}</small></div>
+          {photo(lead)}
+          <div><b>{lead.shopName || 'Not given yet'}</b><small>{[lead.name, people && place(lead)].filter(Boolean).join(', ')}</small></div>
         </div>
       ),
     },
@@ -395,20 +398,13 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
       render: (_, lead) => <div><ContestChip lead={lead} />{lead.contest && <small>{votesText(lead.votes)}</small>}</div>,
     },
     { key: 'whatsapp', header: 'WhatsApp', render: (_, lead) => <WhatsAppCell lead={lead} onOpen={setChatId} /> },
-    ...(people ? [shopType] : []),
-    { key: 'status', header: 'Status', sortable: true, render: (_, lead) => <StatusChip status={lead.status} /> },
     {
-      key: 'nextFollowUpOn',
-      header: 'Follow-up',
+      key: 'status',
+      header: 'Status',
       sortable: true,
-      render: (_, lead) => (
-        <div>
-          <span className={isLate(lead) ? 't20l-late' : ''}>{lead.nextFollowUpOn ? `${dateText(lead.nextFollowUpOn)}${isLate(lead) ? ', late' : ''}` : '-'}</span>
-          {lead.assignedTo && <small>{lead.assignedTo}</small>}
-        </div>
-      ),
+      render: (_, lead) => <div><StatusChip status={lead.status} />{followUp(lead)}{lead.assignedTo && <small>{lead.assignedTo}</small>}</div>,
     },
-    { key: 'createdAt', header: 'Received', sortable: true, render: (_, lead) => dateTimeText(lead.createdAt) },
+    { key: 'createdAt', header: 'Received', sortable: true, render: (_, lead) => <div>{dayText(lead.createdAt)}<small>{timeText(lead.createdAt)}</small></div> },
     {
       key: 'actions',
       header: 'Actions',
@@ -429,6 +425,21 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
     },
   ];
 
+  const card = (lead, actions) => (
+    <div className="ml-card">
+      <div className="ml-card-head">
+        <div className="t20l-shop">{photo(lead)}<div><b>{lead.shopName || lead.name || 'Not given yet'}</b><small>{place(lead) || about(lead)}</small></div></div>
+        {actions}
+      </div>
+      <div className="t20l-chips"><ContestChip lead={lead} />{lead.contest && <span>{votesText(lead.votes)}</span>}<StatusChip status={lead.status} /></div>
+      {followUp(lead)}
+      <div className="t20l-reach">
+        <WhatsAppCell lead={lead} onOpen={setChatId} />
+        <a href={`tel:+91${lead.phone}`} onClick={(e) => e.stopPropagation()}><PhoneIcon />{lead.phone}</a>
+      </div>
+    </div>
+  );
+
   const pick = (setter) => (value) => { setter(value); setPage(0); };
 
   return (
@@ -448,11 +459,12 @@ function Top20LeadsPage({ token, canEdit, people, onPersonSave }) {
       </div>}
       <DataTable
         columns={columns}
+        renderCard={card}
         data={shown}
         isLoading={isLoading}
         search={query}
         onSearchChange={setQuery}
-        searchPlaceholder="Search shop, name, mobile, area..."
+        searchPlaceholder="Search shop or mobile"
         page={page}
         pageSize={pageSize}
         totalItems={shown.length}

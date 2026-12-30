@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { WEBSITE_BASE_URL } from '../config/runtime';
 import { Dialog, WhatsAppIcon, whatsAppUrl } from './leadParts';
+import { JOIN_TOP20, TemplateCard, readTemplates } from './WhatsAppTemplates';
 
 const KEY = 'deal360_top20_messages'; // kept in this browser only
 
@@ -53,9 +54,11 @@ export const WhatsAppCell = ({ lead, onOpen }) => {
   if (lead.type !== 'SHOP') return <a className="t20w-btn" href={waLink(lead)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}><WhatsAppIcon />WhatsApp</a>;
   return (
     <div className="t20w-cell">
-      <button type="button" className="t20w-btn" aria-label={`WhatsApp ${lead.shopName || lead.phone}`} onClick={(e) => { e.stopPropagation(); onOpen(lead.id); }}><WhatsAppIcon />WhatsApp</button>
-      <Sent lead={lead} kind="THANK_YOU" />
-      <Sent lead={lead} kind="VOTE_GUIDE" />
+      <button type="button" title="Send on WhatsApp" aria-label={`WhatsApp ${lead.shopName || lead.phone}`} onClick={(e) => { e.stopPropagation(); onOpen(lead.id); }}><WhatsAppIcon /></button>
+      <div>
+        <Sent lead={lead} kind="THANK_YOU" />
+        <Sent lead={lead} kind="VOTE_GUIDE" />
+      </div>
     </div>
   );
 };
@@ -65,6 +68,7 @@ export const WhatsAppBox = ({ lead, votingClosed, onOpened, onClose }) => {
   const [texts, setTexts] = useState(saved);
   const [draft, setDraft] = useState(null); // the texts while they are being changed
   const [err, setErr] = useState('');
+  const [ours] = useState(() => readTemplates().filter((one) => one.id !== JOIN_TOP20)); // the messages of the CRM
 
   const keep = () => {
     const next = Object.fromEntries(Object.entries(draft).map(([kind, text]) => [kind, text.trim()]));
@@ -135,6 +139,7 @@ export const WhatsAppBox = ({ lead, votingClosed, onOpened, onClose }) => {
       )}
       {card('THANK_YOU')}
       {card('VOTE_GUIDE')}
+      {ours.map((one) => <TemplateCard key={one.id} template={one} lead={lead} />)}
       <section className="t20w-card">
         <div>
           <span><b>Empty chat</b><small>Type your own message</small></span>
@@ -142,7 +147,7 @@ export const WhatsAppBox = ({ lead, votingClosed, onOpened, onClose }) => {
         </div>
       </section>
       {err && <p className="t20l-err" role="alert">{err}</p>}
-      <button type="button" className="t20w-change" onClick={() => setDraft(texts)}>Change these messages</button>
+      <button type="button" className="t20w-change" onClick={() => setDraft(texts)}>Change the contest messages</button>
     </Dialog>
   );
 };

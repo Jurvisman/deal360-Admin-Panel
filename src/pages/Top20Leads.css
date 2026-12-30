@@ -7,7 +7,20 @@
 .t20l-select{height:40px;padding:0 12px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#0F172A;font:inherit;font-size:14px}
 .t20l-shop{display:flex;align-items:center;gap:12px;min-width:180px}
 .t20l-shop img,.t20l-shop i{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:#E9E2FF;color:#3B1FA0;display:grid;place-items:center;font-style:normal;font-weight:700}
-.t20l-shop b{display:block;color:#0F172A}
+.t20l-shop b{display:block;color:#0F172A;overflow-wrap:anywhere}
+.t20l-shop>div{min-width:0;max-width:300px;white-space:normal}
+.t20l .ml-card>small{margin-top:8px;font-size:13px}
+@media (max-width:1400px) and (min-width:721px){.t20l .datatable-row .t20l-shop{min-width:0}.t20l .datatable-row .t20l-shop>div{width:165px}.ml-page>.t20l :is(th,td){padding-inline:9px}}
+@media (max-width:720px){.ml-page>.t20l .datatable-toolbar-wrapper{grid-template-columns:minmax(0,1fr)}}
+/* the list scrolls inside its own box; without this it makes the whole page wider */
+.ml-page>.t20l{min-width:0}
+.t20l .bdt-phone-link{color:#0F172A;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-decoration:none}
+.t20l .bdt-phone-link:hover{color:#4F35C3;text-decoration:underline}
+.t20l .datatable-row small{margin-top:3px}
+.t20l small.t20l-late{color:#B91C1C}
+.t20l-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;color:#475569;font-size:13.5px}
+.t20l-reach{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.t20l-reach>a:not(.t20w-btn){display:flex;align-items:center;gap:7px;min-height:40px;color:#0F172A;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;text-decoration:none}
 .t20l small{display:block;color:#64748B;font-size:12.5px}
 .t20l .t20l-ok{color:#047857;font-weight:700}
 .t20l-late{color:#B91C1C;font-weight:700}
@@ -67,7 +80,9 @@
 .t20w-btn.is-plain{border-color:#CBD5E1;background:#fff;color:#0F172A}
 .t20w-btn svg{width:17px;height:17px}
 .t20w-cell span{display:block;color:#475569;font-size:12.5px;line-height:1.45;white-space:nowrap}
-.t20w-cell .t20w-btn{margin-bottom:5px}
+.t20w-cell{display:flex;align-items:center;gap:10px}
+.t20w-cell button{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:10px;background:#DDF5E7;color:#0B6B38;cursor:pointer}
+.t20w-cell button:hover{background:#C3ECD3}
 .t20w-cell b{color:#047857;font-weight:600}
 .t20w-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .t20w-card{margin-top:11px;padding:12px 14px;border:1px solid #E2E8F0;border-radius:13px}

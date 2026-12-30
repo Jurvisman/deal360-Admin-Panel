@@ -57,10 +57,13 @@ test('saves what happened, by mobile number', async () => {
   expect(screen.getByText('Demo fixed', { selector: '.t20l-chip' })).toBeTruthy();
 });
 
-test('someone who bought does not get the message that sells the plan', async () => {
+test('a warning is shown before writing to someone who bought', async () => {
   show({ canEdit: false, canUpload: false, canEditContest: false });
   await screen.findByText('Patel Dairy');
-  expect(screen.getByRole('link', { name: 'WhatsApp Patel Dairy' }).getAttribute('href')).toBe('https://web.whatsapp.com/send?phone=919800000002&text=');
+  fireEvent.click(screen.getByRole('button', { name: 'WhatsApp Patel Dairy' }));
+  expect(screen.getByText(/already bought a plan/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toBe('https://web.whatsapp.com/send?phone=919800000002&text=');
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   fireEvent.click(screen.getByText('Patel Dairy'));
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   expect(screen.queryByText('Upload CSV')).toBeNull();
@@ -74,16 +77,57 @@ test('one tap marks a number that is not on WhatsApp, and undo brings it back', 
   await act(async () => { fireEvent.click(box.getByRole('button', { name: 'No WhatsApp?' })); });
   expect(setNoWhatsApp).toHaveBeenCalledWith('t', '9800000001', true);
   expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { status: 'NEW' });
-  expect(screen.queryByRole('link', { name: 'WhatsApp Ganesh Kirana' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'WhatsApp Ganesh Kirana' })).toBeNull();
   await act(async () => { fireEvent.click(box.getByRole('button', { name: 'Undo' })); });
   expect(setNoWhatsApp).toHaveBeenLastCalledWith('t', '9800000001', false);
-  expect(screen.getAllByRole('link', { name: 'WhatsApp Ganesh Kirana' }).length).toBeGreaterThan(0);
+  expect(screen.getAllByRole('button', { name: 'WhatsApp Ganesh Kirana' }).length).toBeGreaterThan(0);
+});
+
+describe('the WhatsApp messages of the team', () => {
+  const textOf = (name) => new URL(screen.getByRole('link', { name }).getAttribute('href')).searchParams.get('text');
+  beforeEach(() => localStorage.clear());
+
+  test('the WhatsApp button asks which one, and choosing it is remembered', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'WhatsApp Ganesh Kirana' }));
+    expect(screen.getByText('Which message?')).toBeTruthy();
+    expect(updateCrmLead).not.toHaveBeenCalled();
+    expect(textOf('Send: Product details')).toContain('Namaste Ganesh Kirana');
+    await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'Send: Product details' })); });
+    expect(updateCrmLead).toHaveBeenCalledWith('t', '9800000001', { whatsappOpened: 'true' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('keeps the text that was saved before there were several', async () => {
+    localStorage.setItem('deal360_meta_lead_message', 'My own text for {name}');
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'WhatsApp Ganesh Kirana' }));
+    expect(textOf('Send: Top 20 and launch')).toBe('My own text for Ganesh Kirana');
+  });
+
+  test('can be added, changed and deleted, and stay after a reload', async () => {
+    const first = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Messages' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add message' }));
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Demo' } });
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hi {name}, demo today?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Service details/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete it' }));
+    first.unmount();
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'WhatsApp Ganesh Kirana' }));
+    expect(textOf('Send: Demo')).toBe('Hi Ganesh Kirana, demo today?');
+    expect(screen.queryByText('Service details')).toBeNull();
+  });
 });
 
 test('a phone opens the WhatsApp app, a computer opens WhatsApp Web', async () => {
   const agent = jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14) Chrome/140 Mobile');
   show();
-  expect((await screen.findByRole('link', { name: 'WhatsApp Ganesh Kirana' })).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/919800000001\?text=/);
+  fireEvent.click(await screen.findByRole('button', { name: 'WhatsApp Ganesh Kirana' }));
+  expect(screen.getByRole('link', { name: 'Send: Top 20 and launch' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/919800000001\?text=/);
   agent.mockRestore();
 });
 
@@ -164,6 +208,8 @@ describe('WhatsApp messages of the Top 20 tab', () => {
     expect(textOf(link)).toContain('Ganesh Kirana');
     expect(textOf(link)).toContain('/top20/shop/ganesh');
     expect(textOf(link)).not.toMatch(/[{}]/);
+    expect(textOf(screen.getByRole('link', { name: 'Send: Top 20 product reminder' }))).toContain('Namaste Ganesh Kirana');
+    expect(screen.queryByText('Top 20 and launch')).toBeNull();
     await act(async () => { fireEvent.click(link); });
     expect(updateTop20Lead).toHaveBeenCalledWith('t', 5, { whatsappOpened: 'VOTE_GUIDE' });
     expect(screen.getByRole('link', { name: 'Send again: Vote guide' })).toBeTruthy();
@@ -191,7 +237,7 @@ describe('WhatsApp messages of the Top 20 tab', () => {
     voting(false);
     await openTab();
     fireEvent.click(await screen.findByRole('button', { name: 'WhatsApp Ganesh Kirana' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Change these messages' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change the contest messages' }));
     fireEvent.change(screen.getByLabelText('Vote guide'), { target: { value: 'No link' } });
     expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Vote guide'), { target: { value: 'Vote here {link}' } });
@@ -217,7 +263,8 @@ describe('unknown leads', () => {
     updateUnknownLead.mockResolvedValue({ data: { ...LIST[0], whatsappAt: '2026-12-27T11:00:00' } });
     await openList();
     expect(screen.queryByText('Ganesh Kirana')).toBeNull();
-    const link = screen.getByRole('link', { name: 'WhatsApp Om Medical' });
+    fireEvent.click(screen.getByRole('button', { name: 'WhatsApp Om Medical' }));
+    const link = screen.getByRole('link', { name: 'Send: Introduction' });
     expect(decodeURIComponent(link.getAttribute('href'))).toContain('નમસ્તે Om Medical');
     expect(decodeURIComponent(link.getAttribute('href'))).toContain('/reels/owners.mp4');
     expect(decodeURIComponent(link.getAttribute('href'))).not.toContain('Top 20');
@@ -229,7 +276,7 @@ describe('unknown leads', () => {
   test('nobody who said no gets a message again', async () => {
     await openList();
     expect(screen.getByText('Do not message')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'WhatsApp Said no' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'WhatsApp Said no' })).toBeNull();
   });
 
   test('a file is shown first, then saved', async () => {

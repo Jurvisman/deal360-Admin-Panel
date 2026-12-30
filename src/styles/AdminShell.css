@@ -3,8 +3,8 @@
  * Loaded last, so its colours win over the older ones in App.css and common.css.
  */
 .admin-shell-gsc {
-  --gsc-shell: #F6F5FA;
-  --gsc-stage: #F6F5FA;
+  --gsc-shell: #FFFFFF;
+  --gsc-stage: #FFFFFF;
   --gsc-stage-border: #E7E5EF;
   --gsc-primary: #5B34E6;
   --gsc-primary-dark: #4826C4;

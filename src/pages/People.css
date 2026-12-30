@@ -1,0 +1,83 @@
+/* People page: Business and Users */
+.pp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.pp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.pp-tabs { display: flex; padding: 4px; border-radius: 13px; background: #F1EFF7; }
+.pp-tabs a { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 18px; border-radius: 10px; color: var(--d-text); font-size: 15px; font-weight: 600; text-align: center; text-decoration: none; white-space: nowrap; }
+.pp-tabs a[aria-current] { background: #fff; color: var(--gsc-primary); }
+.pp :is(.pp-tabs, .pp-links, .pp-filters) svg { flex: none; }
+.pp-tabs span {  font-weight: 500; font-variant-numeric: tabular-nums; }
+.pp-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+.pp-links :is(a, button) { display: flex; align-items: center; gap: 6px; padding: 8px 0; border: 0; background: none; color: var(--d-text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.pp-links :is(.is-main, button), .pp-links a:hover { color: var(--gsc-primary); }
+
+.pp-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.pp-filters button { display: flex; flex-direction: row-reverse; gap: 7px; padding: 9px 14px; border: 1px solid var(--d-line); border-radius: 11px; background: #fff; color: var(--d-text); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.pp-filters button { align-items: center; }
+.pp-filters svg { color: var(--d-soft); }
+.pp-filters button[aria-pressed='true'] svg { color: #fff; }
+.pp-filters b { color: var(--d-ink); font-variant-numeric: tabular-nums; }
+.pp-filters button:hover { border-color: #B9AAF3; }
+.pp-filters button[aria-pressed='true'] { border-color: var(--d-ink); background: var(--d-ink); }
+.pp-filters button[aria-pressed='true'] :is(b, span) { color: #fff; }
+@media (min-width: 721px) {
+  .pp-filters.is-strip { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0; border: 1px solid var(--d-line); border-radius: 14px; overflow: hidden; }
+  .pp-filters.is-strip button { flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; padding: 12px 16px; border: 0; border-left: 1px solid var(--d-line); border-radius: 0; font-size: 13px; text-align: left; white-space: normal; }
+  .pp-filters.is-strip button:first-child { border-left: 0; }
+  .pp-filters.is-strip button { position: relative; }
+  .pp-filters.is-strip svg { position: absolute; top: 14px; right: 12px; }
+  .pp-filters.is-strip button[aria-pressed='true'] svg { color: var(--gsc-primary); }
+  .pp-filters.is-strip b { font-size: 22px; line-height: 1.25; }
+  .pp-filters.is-strip button:hover { background: #FAF9FD; }
+  .pp-filters.is-strip button[aria-pressed='true'] { background: var(--gsc-primary-soft); }
+  .pp-filters.is-strip button[aria-pressed='true'] :is(b, span) { color: var(--gsc-primary); }
+}
+
+.pp-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pp-who > i { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--gsc-primary-soft); color: var(--gsc-primary); font-size: 14px; font-style: normal; font-weight: 700; }
+.pp-who > span { min-width: 0; }
+.pp-who b, .pp-who small { display: block; overflow-wrap: anywhere; }
+.pp-who b { color: var(--d-ink); font-size: 14.5px; font-weight: 600; }
+.pp small { color: var(--d-soft); font-size: 13px; }
+.pp-steps > span { display: flex; gap: 4px; margin-bottom: 5px; }
+.pp-steps i { width: 21px; height: 6px; border-radius: 3px; background: #E3E1EC; }
+.pp-steps i.is-done { background: #0B7A4B; }
+.pp-steps i.is-next { background: #E39A1C; }
+.pp-tag { display: inline-block; padding: 4px 10px; border-radius: 8px; background: #F0EEF6; color: var(--d-text); font-size: 13px; font-style: normal; font-weight: 600; white-space: nowrap; }
+.pp-tag.is-green { background: #DFF5E8; color: #0B6B3F; }
+.pp-tag.is-amber { background: #FEF0CF; color: #7A4A00; }
+.pp-tag.is-red { background: #FDE6E6; color: #A61B1B; }
+.pp-doing small { display: block; margin-top: 4px; }
+.pp-reach { display: flex; gap: 8px; }
+.pp-reach a { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--d-line); border-radius: 11px; background: #fff; color: var(--d-ink); }
+.pp-reach a.is-wa { border-color: transparent; background: #DFF5E8; color: #0B6B3F; }
+.pp-reach svg { width: 18px; height: 18px; }
+.pp-error { margin: 0; color: #A61B1B; font-size: 14px; }
+.pp-export { min-height: 38px; padding: 0 16px; border: 1px solid var(--d-line); border-radius: 10px; background: #fff; color: var(--d-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pp-export:disabled { color: var(--d-soft); cursor: default; }
+
+.pp-card { display: grid; gap: 11px; }
+.pp-card-top { display: flex; align-items: center; gap: 6px; }
+.pp-card-top .pp-who { flex: 1; }
+.pp-card .pp-steps, .pp-card .pp-doing { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.pp-card .pp-steps > span, .pp-card .pp-doing small { margin: 0; }
+@media (max-width: 720px) {
+  .pp { gap: 12px; }
+  .pp-tabs { width: 100%; }
+  .pp-tabs a { flex: 1; padding: 10px 8px; }
+  .pp-links { width: 100%; }
+  .pp-links > :last-child:is(.is-main, button) { margin-left: auto; }
+  .pp-filters { flex-wrap: nowrap; margin: 0 -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+  .pp-filters button { flex: none; }
+}
+/* The table fits without scrolling sideways: long texts go to a second line. */
+.pp-table td :is(.pp-who b, small, .pp-tag) { white-space: normal; }
+.pp-table td .pp-who { max-width: 270px; }
+.pp-table td :is(.pp-steps, .pp-doing) { max-width: 205px; }
+.pp-table td .pp-tag { max-width: 135px; }
+.pp-table :is(th, td) { padding-right: 8px !important; padding-left: 10px !important; }
+@media (min-width: 721px) and (max-width: 1240px) {
+  .pp-table td .pp-who { max-width: 200px; }
+  .pp-table td .pp-who > i { display: none; }
+  .pp-table td :is(.pp-steps, .pp-doing) { max-width: 160px; }
+  .pp-table td .pp-tag { max-width: 115px; }
+}

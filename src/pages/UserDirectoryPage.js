@@ -77,7 +77,7 @@ const RE_PHONE = /^[6-9][0-9]{9}$/;
 /* ══════════════════════════════════════════════════════════════
    CREATE USER MODAL
    ══════════════════════════════════════════════════════════════ */
-function CreateUserModal({ token, onClose, onSuccess }) {
+export function CreateUserModal({ token, onClose, onSuccess }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [otpSent, setOtpSent] = useState(false);

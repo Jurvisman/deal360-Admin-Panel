@@ -3,12 +3,13 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import NavIcon from './NavIcon';
 
 const SMALL_SCREEN = 1080; // below this the menu is a drawer and the main pages are in a bar at the bottom
-const BOTTOM_BAR = ['today', 'crm', 'merchants', 'orders'];
+const BOTTOM_BAR = ['today', 'crm', 'people', 'orders'];
 
 const isPathActive = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
 const pagesOf = (item) => item.children || [item];
 const firstPath = (item) => pagesOf(item)[0].path;
-const isItemActive = (pathname, item) => pagesOf(item).some((page) => isPathActive(pathname, page.path));
+const pathsOf = (page) => [page.path, ...(page.also || [])]; // a page with two tabs has two addresses
+const isItemActive = (pathname, item) => [...pagesOf(item).flatMap(pathsOf), ...(item.also || [])].some((path) => isPathActive(pathname, path));
 
 /** Finds a page of the menu by name. Any other text (a mobile number, a shop) is looked up in the CRM. */
 const Search = ({ items, onDone, autoFocus }) => {
@@ -110,8 +111,8 @@ function AdminShell({ navItems, onLogout, pageTitle, children }) {
   }, [drawer]);
 
   const active = items.find((item) => isItemActive(pathname, item));
-  const page = active && pagesOf(active).find((p) => isPathActive(pathname, p.path));
-  const isInside = !!page && pathname !== page.path; // a page below a menu page, like one product
+  const page = active && pagesOf(active).find((p) => pathsOf(p).some((path) => isPathActive(pathname, path)));
+  const isInside = !!page && !pathsOf(page).includes(pathname); // a page below a menu page, like one product
   const showBack = isInside || (!page && pathname.split('/').length > 3);
   const title = page?.label || pageTitle;
   const siblings = active?.children?.length > 1 && !isInside ? active.children : null;
