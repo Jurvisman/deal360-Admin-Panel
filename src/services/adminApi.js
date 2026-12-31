@@ -107,6 +107,22 @@ export const sendBusinessCreateOtp = (token, mobileNumber) =>
   request('/admin/businesses/send-otp', { method: 'POST', body: { mobileNumber }, token });
 export const verifyBusinessCreateOtp = (token, mobileNumber, otpCode) =>
   request('/admin/businesses/verify-otp', { method: 'POST', body: { mobileNumber, otpCode }, token });
+/** A shop our team made without OTP: null when the owner proved the number, else { state: WAITING | LIVE | CONFIRMED | DENIED }. */
+export const fetchOwnerConfirm = (token, id) => request(`/admin/businesses/${id}/owner-confirm`, { token });
+/** Online orders, delivery, opening hours and the map point. A save sends only what changes. */
+export const fetchShopSettings = (token, id) => request(`/admin/businesses/${id}/settings`, { token });
+export const saveShopSettings = (token, id, body) => request(`/admin/businesses/${id}/settings`, { method: 'PUT', body, token });
+/** The same change for up to 100 shops: { done, failed: [{ id, name, reason }] }. */
+export const saveManyShopSettings = (token, ids, change) => request('/admin/businesses/settings', { method: 'POST', body: { ids, change }, token });
+/** Approved and seen by buyers at once, without the owner. */
+export const makeShopLive = (token, id) => request(`/admin/businesses/${id}/live`, { method: 'POST', token });
+export const sendOwnerOtp = (token, id) => request(`/admin/businesses/${id}/owner-confirm/send-otp`, { method: 'POST', token });
+export const confirmOwner = (token, id, otp) => request(`/admin/businesses/${id}/owner-confirm`, { method: 'POST', body: { otp }, token });
+export const changeOwnerNumber = (token, id, number) => request(`/admin/businesses/${id}/owner-confirm/number`, { method: 'PUT', body: { number }, token });
+export const fetchQuickCategories = (token) => request('/admin/quick-add/categories', { token });
+export const fetchQuickAdd = (token, shopId, ids = []) => request(`/admin/quick-add/${shopId}${ids.length ? `?ids=${ids.join(',')}` : ''}`, { token });
+export const saveQuickAdd = (token, shopId, lines, add) => request(`/admin/quick-add/${shopId}`, { method: 'POST', body: { lines, add }, token });
+export const removeQuickAdd = (token, shopId, id) => request(`/admin/quick-add/${shopId}/${id}`, { method: 'DELETE', token });
 export const listCountries  = (token) => request('/locations/countries', { token });
 export const listStates     = (token, countryCode) => request(`/locations/states?countryCode=${encodeURIComponent(countryCode)}`, { token });
 export const listCities     = (token, stateCode)   => request(`/locations/cities?stateCode=${encodeURIComponent(stateCode)}`, { token });
@@ -462,6 +478,13 @@ export const updateSubscriptionFeature = (token, id, payload) =>
   request(`/admin/feature/${id}`, { method: 'PUT', body: payload, token });
 export const deleteSubscriptionFeature = (token, id) =>
   request(`/admin/feature/${id}`, { method: 'DELETE', token });
+
+// The Plans page: our two plans in one sheet
+export const getPlanSheet = (token) => request('/admin/plan-sheet', { token });
+export const getPlanSheetHistory = (token) => request('/admin/plan-sheet/history', { token });
+export const publishPlanSheet = (token, payload) => request('/admin/plan-sheet', { method: 'POST', body: payload, token });
+export const sendPlanSheetToErp = (token) => request('/admin/plan-sheet/send-erp', { method: 'POST', token });
+export const sellOldPlan = (token, id, onSale) => request(`/admin/plan-sheet/old/${id}?onSale=${onSale}`, { method: 'PUT', token });
 
 export const listSubscriptionPlans = (token) => request('/admin/plan/list', { token });
 export const createSubscriptionPlan = (token, payload) =>
@@ -968,5 +991,7 @@ export const fetchCategoryRows = (token) => request('/admin/categories', { token
 // The Products page. `kind` is PRODUCT or SERVICE, `answer` is APPROVE, REQUEST_CHANGES or REJECT.
 export const fetchCatalog = (token, kind) => request(`/admin/catalog/${kind}`, { token });
 export const fetchCatalogItem = (token, kind, id) => request(`/admin/catalog/${kind}/${id}`, { token });
+/** Name, price, MRP and stock of a product that lives in the MPOS of the shop. */
+export const updateShopItem = (token, id, body) => request(`/admin/catalog/PRODUCT/${id}/shop-item`, { method: 'PUT', body, token });
 export const answerCatalog = (token, kind, answer, ids, message) => request(`/admin/catalog/${kind}/answer/${answer}`, { method: 'PUT', body: { ids, message }, token });
 export const placeCategory = (token, level, id, body) => request(`/admin/categories/${level}/${id}/place`, { method: 'PUT', body, token });

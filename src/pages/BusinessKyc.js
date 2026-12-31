@@ -46,7 +46,7 @@ const detailsOf = (key, p) => ({
 
 const Paper = ({ url, label }) => (isPdf(url) ? <span className="bf-pdf">PDF</span> : <img src={url} alt={label} />);
 
-function BusinessKyc({ profile: p, pending, approved, canEdit, canDecide, editTo, next, onStart, decide }) {
+function BusinessKyc({ profile: p, pending, approved, canEdit, canDecide, editTo, next, decide }) {
   const papers = PAPERS.filter(([key]) => p[key]);
   const [open, setOpen] = useState(papers[0]?.[0]);
   const [picked, setPicked] = useState([]);
@@ -98,7 +98,7 @@ function BusinessKyc({ profile: p, pending, approved, canEdit, canDecide, editTo
           <ul className="bf-checks">
             {checksOf(p).map(([good, title, sub]) => <li key={title} className={good ? 'is-good' : ''}><i aria-label={good ? 'Good' : 'Look at this'}>{good ? '✓' : '!'}</i><span><b>{title}</b>{sub && <small>{sub}</small>}</span></li>)}
           </ul>
-          {pending && <div className="bf-pending"><b>{`Start ${pending.plan_name || 'the plan'} first. Then the KYC can be approved.`}</b>{onStart && <button type="button" className="bf-main" onClick={onStart}>Start plan</button>}</div>}
+          {pending && !approved && <p className="bf-warn">{`${pending.plan_name || 'The plan'} is paid. It starts when you approve, and its days count from today.`}</p>}
           {canDecide && p.profileId && (
             <>
               <h3>If something is wrong</h3>
@@ -110,7 +110,7 @@ function BusinessKyc({ profile: p, pending, approved, canEdit, canDecide, editTo
               {problem && <p className="bf-bad" role="alert">{problem}</p>}
               <div className="bf-decide">
                 <button type="button" className="bf-plain is-bad" disabled={!reason || busy} onClick={() => send('REJECTED')}>Send back</button>
-                {!approved && <button type="button" className="bf-main is-green" disabled={!!pending || busy} onClick={() => setAsking(true)}>{busy ? 'Saving…' : 'Approve KYC'}</button>}
+                {!approved && <button type="button" className="bf-main is-green" disabled={busy} onClick={() => setAsking(true)}>{busy ? 'Saving…' : 'Approve KYC'}</button>}
               </div>
               <p className="bf-small">{reason ? 'The shop sees this reason in the app.' : 'To send it back, choose a reason first.'}</p>
             </>
@@ -120,7 +120,7 @@ function BusinessKyc({ profile: p, pending, approved, canEdit, canDecide, editTo
           <section className="bf-card bf-todo"><div><b>{`${next.length} more KYC to check`}</b><small>{`Next: ${next[0].shopName || next[0].name || next[0].phone}`}</small></div><Link className="bf-plain" to={`/admin/businesses/${next[0].userId}?tab=kyc`}>Next</Link></section>
         )}
       </aside>
-      <ConfirmDialog open={asking} title={`Approve the KYC of ${p.businessName || 'this shop'}?`} message="Everybody who has the app gets a notification that this shop joined Deal360. This cannot be taken back." confirmLabel="Approve KYC" onConfirm={() => send('VERIFIED')} onCancel={() => setAsking(false)} />
+      <ConfirmDialog open={asking} title={`Approve the KYC of ${p.businessName || 'this shop'}?`} message={`${pending ? `${pending.plan_name || 'The paid plan'} starts now and MPOS opens for them. ` : ''}Everybody who has the app gets a notification that this shop joined Deal360. This cannot be taken back.`} confirmLabel="Approve KYC" onConfirm={() => send('VERIFIED')} onCancel={() => setAsking(false)} />
     </div>
   );
 }

@@ -200,7 +200,7 @@ export const MoreFold = ({ token, tag, ...rest }) => {
   const { form, onChange } = rest;
   return (
     <Fold title="More about the shop" sub="Opening hours, about, logo and photos" tag={tag}>
-      <Field {...rest} name="hours" placeholder="10 am to 9 pm" />
+      <Field {...rest} name="hours" placeholder="Mon - Sat 10:00 AM - 9:00 PM" />
       <Field {...rest} name="website" />
       <Field {...rest} name="description" wide />
       <div className="bf-photos is-wide">

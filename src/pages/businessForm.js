@@ -115,10 +115,28 @@ export const saveBusiness = async (token, userId, profile, form, changed, canRen
   if (canRename && changed.includes('ownerName')) await updateBusinessAccount(token, userId, { name: form.ownerName.trim() });
 };
 
+/** How long a plan can be given for: [months, text] of each choice, or null when the plan has its own fixed length. */
+/** Plans the team can give. "Can be bought in the app" is about the app only: the plan of the Plans page stays here when it is off. */
+export const canGivePlan = (plan) => plan.user_type === 'BUSINESS'
+  && (Number(plan.is_active) === 1 || (plan.created_by === 'Plans page' && plan.plan_name === 'Marketplace + MPOS'));
+
+export const planTimes = (plan) => {
+  const offers = !!plan?.duration_pricing_enabled;
+  if (!plan || (!offers && Number(plan.duration_months) > 1)) return null;
+  return [1, 3, 6, 12].map((n) => {
+    const off = offers ? Number(plan[`duration_${n}m_discount_percent`]) || 0 : 0;
+    const free = offers ? Number(plan[`duration_${n}m_bonus_months`]) || 0 : 0;
+    const fixed = offers ? Number(plan[`duration_${n}m_price`]) : n === 12 && Number(plan.yearly_price);
+    const amount = fixed || Number(plan.price) * n * (1 - off / 100);
+    return [n, `${n} ${n === 1 ? 'month' : 'months'}${free && !fixed ? ` + ${free} free` : ''}, ₹${Math.round(amount).toLocaleString('en-IN')}`];
+  });
+};
+
 /** Makes the login account. The profile is saved after it, with saveBusiness. */
-export const createAccount = async (token, phone, form) => {
+/** withoutOtp: the owner is not there. They accept the terms themselves when they confirm the shop in the app. */
+export const createAccount = async (token, phone, form, withoutOtp = false) => {
   const response = await createUserAccount(token, {
-    name: form.ownerName.trim(), number: phone, userType: 'BUSINESS', role: 'BUSINESS', termsAccepted: true, timeZone: 'Asia/Kolkata',
+    name: form.ownerName.trim(), number: phone, userType: 'BUSINESS', role: 'BUSINESS', ...(withoutOtp ? { withoutOtp: true } : { termsAccepted: true }), timeZone: 'Asia/Kolkata',
     businessGeneral: { businessName: form.businessName.trim(), phoneNumber: phone, industry: form.industry || undefined, type: form.businessSegment || undefined },
   });
   const id = response?.data?.id;

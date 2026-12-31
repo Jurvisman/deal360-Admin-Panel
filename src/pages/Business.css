@@ -10,6 +10,7 @@
 .bf-wait, .bf-card > p { color: var(--d-soft); font-size: 14px; }
 .bf .is-bad:not(button):not(.pp-tag), .bf-bad { color: #A61B1B; font-size: 14px; }
 .bf small.is-good { color: #0B6B3F; }
+.bf-said a { color: #5B33E0; }
 .bf-said { padding: 10px 14px; border: 1px solid #BFE6D0; border-radius: 11px; color: #0B6B3F; font-size: 14px; font-weight: 600; }
 .bf-warn { margin: 0 0 12px !important; color: #7A4A00 !important; font-size: 14px; }
 .bf-small { margin-top: 8px !important; font-size: 13px !important; }
@@ -269,3 +270,42 @@ form.bf :is(.bf-main, .bf-plain) { min-height: 38px; padding: 0 16px; border-rad
   form.bf .bf-papers { grid-template-columns: minmax(0, 1fr); }
   form.bf .bf-card:not(.bf-fold) { padding: 13px 14px; }
 }
+
+/* Settings */
+.ss { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.ss > :is(.bf-said, .ss-wide) { grid-column: 1 / -1; }
+.ss h2 { align-items: center; }
+.ss .ss-gap { margin-top: 14px; }
+.ss .ss-now { margin-bottom: 12px; }
+.ss .bf-bad { margin-top: 12px; color: #A61B1B; }
+.ss .bf-field :is(input) { min-height: 38px; padding: 7px 12px; }
+.ss .bf-picks.is-small button { min-height: 38px; }
+.ss .bf-picks button:disabled { opacity: 1; cursor: default; }
+.ss .bf-picks button:disabled:not([aria-pressed='true']) { color: var(--d-soft); }
+.ss-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ss-short { max-width: 180px; }
+.ss-times { display: grid; grid-template-columns: repeat(2, minmax(0, 170px)); gap: 12px; }
+.ss-missing { margin: 0; padding: 0; list-style: none; }
+.ss-missing li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--d-line); font-size: 14.5px; }
+.ss-missing .bf-link { flex: none; }
+.ss-save { display: flex; gap: 8px; margin-top: 16px; }
+.ss :is(.ss-save, .ss-place) :is(.bf-main, .bf-plain) { min-height: 38px; }
+.ss-place { display: flex; align-items: flex-end; gap: 8px; }
+.ss-place .bf-field { flex: 1; }
+.ss-place button { flex: none; }
+.ss-map { position: relative; z-index: 0; margin-top: 12px; overflow: hidden; border: 1px solid var(--d-line); border-radius: 11px; }
+.ss-map .bc-map-container { height: 260px; }
+.ss-map.is-off { pointer-events: none; }
+@media (max-width: 1000px) { .ss { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .ss-place { flex-direction: column; align-items: stretch; } .ss-place .bf-field { flex: none; } }
+/* The same settings for many shops */
+.ms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.bf-dialog.ms :is(select, input) { width: 100%; min-height: 38px; padding: 7px 12px; border: 1px solid #D6D3E2; border-radius: 11px; background: #fff; color: var(--d-ink); font: inherit; font-size: 14.5px; font-weight: 400; }
+.bf-dialog.ms input[aria-invalid='true'] { border-color: #C93636; }
+.bf-dialog.ms :is(.bf-main, .bf-plain) { min-height: 38px; }
+.bf-dialog .ms-done { color: #0B6B3F; font-weight: 600; }
+.ms-failed { max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.ms-failed li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--d-line); font-size: 14.5px; }
+.ms-failed small { display: block; color: var(--d-soft); font-size: 13px; }
+.ms-failed a { flex: none; color: var(--gsc-primary); font-weight: 600; text-decoration: none; }
+@media (max-width: 480px) { .ms-grid { grid-template-columns: minmax(0, 1fr); } .bf-dialog.ms :is(select, input) { font-size: 16px; } }

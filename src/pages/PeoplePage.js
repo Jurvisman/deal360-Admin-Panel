@@ -7,6 +7,7 @@ import { PhoneIcon, WhatsAppIcon, dateText, waLink } from './leadParts';
 import { count, rupees } from './TodayCharts';
 import NavIcon from '../components/NavIcon';
 import { CreateUserModal } from './UserDirectoryPage';
+import ManyShops from './ManyShops';
 import './People.css';
 
 const STAGES = ['KYC', 'PRODUCT', 'PLAN', 'ORDER', 'BILL', 'RUNNING'];
@@ -16,7 +17,7 @@ const DOING = {
 };
 
 const FILTER_ICONS = {
-  '': 'list', check: 'clock', kyc: 'idcard', product: 'box', plan: 'money', order: 'cart', bill: 'bill', running: 'tick', blocked: 'ban',
+  '': 'list', check: 'clock', owner: 'phone', kyc: 'idcard', product: 'box', plan: 'money', order: 'cart', bill: 'bill', running: 'tick', blocked: 'ban',
   buys: 'bag', cart: 'cart', looking: 'eye', otp: 'phone',
 };
 
@@ -25,6 +26,7 @@ const FILTERS = {
   business: [
     { key: '', label: 'All', test: () => true },
     { key: 'check', label: 'KYC to check', test: (row) => row.toCheck, optional: true },
+    { key: 'owner', label: 'Owner not logged in', test: (row) => !!row.owner, optional: true },
     { key: 'kyc', label: 'KYC not done', test: (row) => row.stage === 'KYC' },
     { key: 'product', label: 'No product', test: (row) => row.stage === 'PRODUCT' },
     { key: 'plan', label: 'No plan', test: (row) => row.stage === 'PLAN' },
@@ -116,6 +118,8 @@ function PeoplePage({ token, tab, canSee, allowedActions }) {
   const [menu, setMenu] = useState(null);
   const [asking, setAsking] = useState(null); // { row, action: 'block' | 'delete' }
   const [adding, setAdding] = useState(false);
+  const [ticked, setTicked] = useState(new Set());
+  const [changing, setChanging] = useState(null); // the shops whose settings are being changed
   const [banner, setBanner] = useState({ type: 'info', text: '' });
 
   const load = useCallback((kind) => fetchPeople(token, kind)
@@ -131,7 +135,7 @@ function PeoplePage({ token, tab, canSee, allowedActions }) {
       return [lead.phone, SOURCES[first?.source]];
     })))).catch(() => {}); // only the "Came from" column is empty then
   }, [token, showCrm]);
-  useEffect(() => { setPage(0); setQuery(''); setMenu(null); }, [tab]);
+  useEffect(() => { setPage(0); setQuery(''); setMenu(null); setTicked(new Set()); }, [tab]);
 
   const all = lists[tab];
   const filters = FILTERS[tab].map((filter) => ({ ...filter, count: (all || []).filter(filter.test).length })).filter((filter) => !filter.optional || filter.count > 0 || filter.key === show);
@@ -145,7 +149,7 @@ function PeoplePage({ token, tab, canSee, allowedActions }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, chosen.key, tab, query, from]);
 
-  const pick = (key) => { setPage(0); setParams(key ? { show: key } : {}, { replace: true }); };
+  const pick = (key) => { setPage(0); setTicked(new Set()); setParams(key ? { show: key } : {}, { replace: true }); };
   const open = (row) => navigate(isUsers ? `/admin/users/${row.userId}` : `/admin/businesses/${row.userId}`);
 
   // Only the changed field is sent, so nothing else of the account can change by mistake.
@@ -189,6 +193,13 @@ function PeoplePage({ token, tab, canSee, allowedActions }) {
     </div>
   );
 
+  const canTick = !isUsers && can('ADMIN_BUSINESS_KYC_UPDATE');
+  const tick = (row, on) => setTicked((old) => { const next = new Set(old); if (on) next.add(row.userId); else next.delete(row.userId); return next; });
+  const picked = shown.filter((row) => ticked.has(row.userId));
+  const inPage = shown.slice(page * pageSize, (page + 1) * pageSize);
+  const pageTicked = inPage.length > 0 && inPage.every((row) => ticked.has(row.userId));
+  const Tick = (row) => <input type="checkbox" className="pp-tick" aria-label={`Choose ${title(row)}`} checked={ticked.has(row.userId)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(row, e.target.checked)} />;
+
   const seen = { key: 'seenAt', header: 'Opened the app', sortable: true, render: (value) => seenText(value) };
   const last = [
     { key: 'reach', header: 'Contact', render: (_, row) => <Reach row={row} /> },
@@ -201,15 +212,16 @@ function PeoplePage({ token, tab, canSee, allowedActions }) {
     { key: 'orders', header: 'Orders', sortable: true, render: (value) => count(value) },
     seen, ...last,
   ] : [
+    canTick && { key: 'select', header: <input type="checkbox" className="pp-tick" aria-label="Choose all on this page" checked={pageTicked} onChange={(e) => inPage.forEach((row) => tick(row, e.target.checked))} />, render: (_, row) => Tick(row) },
     { key: 'shopName', header: 'Shop', sortable: true, render: (_, row) => <Who row={row} /> },
     { key: 'stage', header: 'How far', render: (_, row) => <Steps row={row} /> },
     { key: 'from', header: 'Came from', sortable: true, render: (value) => value || '-' },
     { key: 'plan', header: 'Plan', render: (_, row) => <PlanTag row={row} /> },
     seen, ...last,
-  ];
+  ].filter(Boolean);
   const card = (row) => (
     <div className="pp-card">
-      <div className="pp-card-top"><Who row={row} /><Reach row={row} />{actions(row)}</div>
+      <div className="pp-card-top">{canTick && Tick(row)}<Who row={row} /><Reach row={row} />{actions(row)}</div>
       {isUsers ? <Doing row={row} /> : <Steps row={row} />}
     </div>
   );
@@ -266,7 +278,13 @@ function PeoplePage({ token, tab, canSee, allowedActions }) {
         onRowClick={open}
         emptyTitle="Nobody here"
         emptyDescription={all?.length ? 'Nobody matches your search or filter.' : 'New people come here when they sign up.'}
-        toolbarRight={<button type="button" className="pp-export" disabled={!shown.length} onClick={exportCsv}>Export</button>}
+        toolbarRight={(
+          <div className="pp-bulk">
+            {canTick && pageTicked && picked.length < shown.length && <button type="button" className="pp-all" onClick={() => setTicked(new Set(shown.map((row) => row.userId)))}>{`Choose all ${count(shown.length)}`}</button>}
+            {canTick && picked.length > 0 && <button type="button" className="pp-export is-main" onClick={() => setChanging(picked)}>{`Change settings of ${count(picked.length)}`}</button>}
+            <button type="button" className="pp-export" disabled={!shown.length} onClick={exportCsv}>Export</button>
+          </div>
+        )}
       />
 
       <ConfirmDialog
@@ -278,6 +296,7 @@ function PeoplePage({ token, tab, canSee, allowedActions }) {
         onConfirm={confirm}
         onCancel={() => setAsking(null)}
       />
+      {changing && <ManyShops token={token} rows={changing} onClose={() => setChanging(null)} onSaved={() => setTicked(new Set())} />}
       {adding && <CreateUserModal token={token} onClose={() => setAdding(false)} onSuccess={(text) => { setAdding(false); setBanner({ type: 'success', text }); load('users'); }} />}
     </div>
   );

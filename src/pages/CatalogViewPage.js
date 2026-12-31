@@ -47,7 +47,7 @@ const numbersOf = (kind, item, full) => {
   const range = priceRange(full);
   const off = Number(item.mrp) > Number(item.price) && Number(item.price) > 0 ? `, ${Math.round((1 - item.price / item.mrp) * 100)}% off` : '';
   return [
-    [range ? `${rupees(range[0])} to ${rupees(range[1])}` : priceText(item.price), Number(item.mrp) > 0 ? `MRP ${rupees(item.mrp)}${off}` : 'No MRP'],
+    [range ? `${rupees(range[0])} to ${rupees(range[1])}` : priceText(item.price, item.askPrice), Number(item.mrp) > 0 ? `MRP ${rupees(item.mrp)}${off}` : 'No MRP'],
     [Number(full.b2bPrice) > 0 ? rupees(full.b2bPrice) : '-', Number(full.b2bPrice) > 0 && full.minimumOrderQuantity > 1 ? `Wholesale, from ${full.minimumOrderQuantity}` : 'Wholesale price'],
     [count(item.stock || 0), 'In stock'], tax,
   ];

@@ -24,6 +24,7 @@ import {
   SubscriptionAssignPage,
   AddonPricingPage,
   SubscriptionFeaturePage,
+  PlansPage,
   SubscriptionPlanPage,
   SubscriptionPlanCreatePage,
   SubscriptionPlanViewPage,
@@ -60,6 +61,7 @@ import {
   CatalogPage,
   CatalogViewPage,
   CatalogFormPage,
+  QuickAddPage,
   WebsiteCmsPage,
   BlogPage,
   LeadManagementPage,
@@ -159,7 +161,7 @@ const ADMIN_META = [
   },
   {
     match: '/admin/subscription/plans',
-    title: 'Subscription',
+    title: 'Plans',
   },
   {
     match: '/admin/subscription/addon-pricing',
@@ -808,8 +810,6 @@ function AppRoutes() {
               { path: '/admin/revenue/advertisement', label: 'Ad income' },
               { path: '/admin/orders/payouts', label: 'Payouts' },
               { path: '/admin/subscription/plans', label: 'Plans' },
-              { path: '/admin/subscription/features', label: 'Plan features' },
-              { path: '/admin/erp/plans', label: 'ERP plans' },
               { path: '/admin/subscription/coupons', label: 'Coupons' },
               { path: '/admin/growth-coins', label: 'Growth coins' },
             ],
@@ -1351,6 +1351,22 @@ function AppRoutes() {
           }
         />
         <Route
+          path="products/quick-add"
+          element={
+            <PermissionGate
+              isLoading={isPermissionLoading}
+              isAllowed={
+                canAccessPath('/admin/products') &&
+                allowedActionCodes.has('ADMIN_PRODUCTS_READ') &&
+                allowedActionCodes.has('ADMIN_PRODUCTS_CREATE')
+              }
+              fallbackPath={routeFallbackPath}
+            >
+              <QuickAddPage token={authToken} allowedActions={allowedActionCodes} />
+            </PermissionGate>
+          }
+        />
+        <Route
           path="products/:id"
           element={
             <PermissionGate
@@ -1509,6 +1525,21 @@ function AppRoutes() {
         />
         <Route
           path="subscription/plans"
+          element={
+            <PermissionGate
+              isLoading={isPermissionLoading}
+              isAllowed={
+                canAccessPath('/admin/subscription/plans') &&
+                allowedActionCodes.has('ADMIN_SUBSCRIPTION_PLANS_READ')
+              }
+              fallbackPath={routeFallbackPath}
+            >
+              <PlansPage token={authToken} allowedActions={allowedActionCodes} />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="subscription/plans/old"
           element={
             <PermissionGate
               isLoading={isPermissionLoading}

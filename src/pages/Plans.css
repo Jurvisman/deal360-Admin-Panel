@@ -1,0 +1,81 @@
+/* The Plans page: our two plans side by side. */
+.pl { max-width: 1120px; color: var(--d-text); font-size: 14px; }
+.pl small { display: block; color: var(--d-soft); font-size: 12.5px; font-weight: 400; }
+.pl-none { color: var(--d-soft); font-size: 13.5px; }
+.pl-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--d-line); overflow-x: auto; scrollbar-width: none; }
+.pl-tabs button { padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--d-soft); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pl-tabs button[aria-pressed='true'] { border-color: var(--gsc-primary); color: var(--gsc-primary-dark); }
+.pl-warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid #E59B2C; border-radius: var(--d-radius); color: #8A4B00; font-weight: 600; }
+
+.pl-show { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 520px; margin-bottom: 26px; color: var(--d-ink); font-size: 15px; font-weight: 700; }
+.pl-show .pl-value { flex: none; text-align: right; }
+.pl-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.pl-table th, .pl-table td { width: 27%; padding: 9px 12px; border-top: 1px solid #EEECF4; font-weight: 400; text-align: left; vertical-align: middle; }
+.pl-table tbody th { width: auto; padding-left: 0; color: var(--d-ink); }
+.pl-table thead > tr > * { border: 0; color: var(--d-ink); font-size: 16px; font-weight: 700; }
+.pl-table thead td { width: 46%; }
+.pl-table .pl-group th { padding: 26px 0 8px; border: 0; font-size: 15px; font-weight: 700; }
+.pl-table thead + tbody .pl-group th { padding-top: 6px; }
+.pl-table th button { margin-left: 10px; padding: 0; border: 0; background: none; color: #B91C1C; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.pl-value > span { display: inline-flex; align-items: center; gap: 8px; }
+.pl-value i { color: var(--d-soft); font-size: 13px; font-style: normal; }
+.pl-value input[type='text'], .pl-new input { height: 38px; padding: 0 10px; border: 1px solid var(--gsc-border-strong); border-radius: var(--d-radius); background: #fff; color: var(--d-ink); font: inherit; font-weight: 600; }
+.pl-value input[type='text'] { width: 96px; font-variant-numeric: tabular-nums; }
+.pl-value input[type='text']::placeholder { color: var(--d-soft); font-weight: 400; }
+.pl-value input:disabled { cursor: default; opacity: 0.7; }
+.pl-value.is-changed input { outline: 2px solid #E59B2C; outline-offset: 1px; }
+.pl-value.is-changed small { margin-top: 4px; color: #8A4B00; }
+.pl-value.is-wrong input { outline: 2px solid #DC2626; outline-offset: 1px; }
+.pl-value.is-wrong small { margin-top: 4px; color: #B91C1C; }
+.pl-value input[type='checkbox'] { position: relative; width: 38px; height: 22px; margin: 0; border-radius: 99px; background: #C9C5D8; appearance: none; cursor: pointer; vertical-align: middle; transition: background 0.15s; }
+.pl-value input[type='checkbox']::after { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; content: ''; transition: left 0.15s; }
+.pl-value input[type='checkbox']:checked { background: var(--gsc-primary); }
+.pl-value input[type='checkbox']:checked::after { left: 19px; }
+.pl input:focus-visible, .pl button:focus-visible { outline: 2px solid var(--gsc-primary); outline-offset: 2px; }
+
+.pl-add { margin-top: 14px; }
+.pl-new { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pl-new input { flex: 0 1 320px; min-width: 0; font-weight: 400; }
+.pl-new small { flex-basis: 100%; }
+.pl-old { margin-top: 40px; }
+.pl-old h2 { margin: 0 0 4px; color: var(--d-ink); font-size: 16px; }
+.pl-old p { margin: 0 0 10px; color: var(--d-soft); font-size: 13.5px; }
+.pl-old a { color: var(--gsc-primary-dark); }
+.pl-old ul, .pl-history, .pl-history ul, .pl-box ul { margin: 0; padding: 0; list-style: none; }
+.pl-old li, .pl-history ul li, .pl-box li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #EEECF4; color: var(--d-ink); }
+.pl-history li b, .pl-box li b { white-space: nowrap; }
+.pl-history > li { max-width: 640px; margin-bottom: 26px; }
+.pl-history h3 { margin: 0 0 8px; color: var(--d-ink); font-size: 15px; }
+.pl-history p { margin: 0; }
+
+.pl-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin-top: 24px; padding: 12px 0; border-top: 1px solid var(--gsc-border-strong); background: #fff; }
+.pl-bar span { flex: 1; color: #8A4B00; font-weight: 600; }
+/* above the menu at the bottom of a phone */
+.is-small .pl-bar { bottom: calc(62px + env(safe-area-inset-bottom)); }
+.pl-pick { display: none; }
+
+.pl-box { max-height: calc(100vh - 32px); overflow-y: auto; }
+.pl-box h2 { margin: 0 0 12px; font-size: 19px; }
+.pl-box ul { max-height: 34vh; overflow-y: auto; }
+.pl-box small { display: block; color: var(--d-soft); font-size: 12.5px; }
+.pl-box fieldset { margin: 16px 0 6px; padding: 0; border: 0; }
+.pl-box legend { padding: 0 0 4px; color: var(--d-ink); font-weight: 700; }
+.pl-box label { display: flex; gap: 10px; padding: 8px 0; color: var(--d-ink); cursor: pointer; }
+.pl-box input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--gsc-primary); }
+.pl-box p { margin: 10px 0 0; color: var(--d-soft); font-size: 13px; }
+.pl-box .pl-loud { color: var(--d-ink); font-weight: 600; }
+.pl-act { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+@media (max-width: 760px) {
+  .pl-pick { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--gsc-border-strong); border-radius: 10px; }
+  .pl-pick button { height: 38px; border: 0; border-radius: 7px; background: none; color: var(--d-soft); font: inherit; font-weight: 600; cursor: pointer; }
+  .pl-pick button[aria-pressed='true'] { background: var(--d-ink); color: #fff; }
+  .pl-table, .pl-table tbody { display: block; }
+  .pl-table thead, .pl-table .is-other { display: none; }
+  .pl-table tr { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #EEECF4; }
+  .pl-table tr > * { border: 0 !important; }
+  .pl-table td { flex: none; width: auto; padding-right: 0; text-align: right; }
+  .pl-table .pl-group { border: 0; }
+  .pl-table thead + tbody .pl-group th { padding-top: 20px; }
+  .pl-act button { flex: 1; }
+}

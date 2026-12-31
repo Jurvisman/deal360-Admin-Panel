@@ -21,7 +21,7 @@ const formatDateTime = (value) => {
 const getStatusPillClass = (status) => {
   const s = String(status || '').trim().toUpperCase();
   if (s === 'ONBOARDED') return 'approved';      // green
-  if (s === 'SETUP_IN_PROGRESS') return 'under-review';
+  if (s === 'SETUP_IN_PROGRESS' || s === 'SETUP_DONE') return 'under-review';
   if (s === 'DEMO_SCHEDULED') return 'under-review';
   if (s === 'NOT_INTERESTED') return 'rejected';
   if (s === 'CALLED') return 'under-review';     // blue
@@ -34,6 +34,7 @@ const getStatusLabel = (status) => {
   const s = String(status || '').trim().toUpperCase();
   if (s === 'ONBOARDED') return 'Onboarded';
   if (s === 'SETUP_IN_PROGRESS') return 'Setup In Progress';
+  if (s === 'SETUP_DONE') return 'Setup Done';
   if (s === 'DEMO_SCHEDULED') return 'Demo Scheduled';
   if (s === 'NOT_INTERESTED') return 'Not Interested';
   if (s === 'CALLED') return 'Called';
@@ -96,6 +97,7 @@ const STATUS_FLOW = [
   { value: 'FOLLOW_UP', label: 'Follow Up' },
   { value: 'DEMO_SCHEDULED', label: 'Demo Scheduled' },
   { value: 'SETUP_IN_PROGRESS', label: 'Setup In Progress' },
+  { value: 'SETUP_DONE', label: 'Setup Done' },
   { value: 'ONBOARDED', label: 'Onboarded (Live)' },
   { value: 'NOT_INTERESTED', label: 'Not Interested' },
 ];
@@ -110,6 +112,7 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'FOLLOW_UP', label: 'Follow Up' },
   { value: 'DEMO_SCHEDULED', label: 'Demo Scheduled' },
   { value: 'SETUP_IN_PROGRESS', label: 'Setup In Progress' },
+  { value: 'SETUP_DONE', label: 'Setup Done' },
   { value: 'ONBOARDED', label: 'Onboarded' },
   { value: 'NOT_INTERESTED', label: 'Not Interested' },
 ];
