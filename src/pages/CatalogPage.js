@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog, DataTable, TableRowActionMenu } from '../components';
 import NavIcon from '../components/NavIcon';
-import { answerCatalog, deleteProduct, deleteService, fetchCatalog } from '../services/adminApi';
+import { answerCatalog, deleteProductsBulk, deleteProduct, deleteService, fetchCatalog } from '../services/adminApi';
 import { CategoryDialog, ReplyDialog, STATES, answerName, answersFor, fixOf, mayDo, needsCheck, pathOf, photosOf, picture, priceText, resultText, useCatalogItem } from './catalogParts';
 import { seenText } from './PeoplePage';
 import { count, rupees } from './TodayCharts';
@@ -40,7 +40,7 @@ const Side = ({ token, kind, item, may, busy, onAnswer, onCategory, version }) =
       {photos.length > 0 && <a className="cg-big" href={photos[at]} target="_blank" rel="noreferrer" aria-label="Open the photo"><img src={photos[at]} alt="" /></a>}
       {photos.length > 1 && <div className="cg-small">{photos.slice(0, 6).map((url, i) => <button key={url} type="button" aria-label={`Photo ${i + 1}`} aria-pressed={i === at} onClick={() => setAt(i)}><img src={url} alt="" /></button>)}</div>}
       <h2>{item.name}</h2>
-      <p className="cg-price">{priceText(item.price)}{Number(item.mrp) > Number(item.price) && <del>{rupees(item.mrp)}</del>}{item.unit && <small>{item.unit}</small>}</p>
+      <p className="cg-price">{priceText(item.price, item.askPrice)}{Number(item.mrp) > Number(item.price) && <del>{rupees(item.mrp)}</del>}{item.unit && <small>{item.unit}</small>}</p>
       {!data ? <p className={problem ? 'bf-bad' : 'bf-wait'}>{problem || 'Loading…'}</p> : (
         <>
           <dl className="bf-rows">
@@ -101,7 +101,7 @@ function CatalogPage({ kind, token, adminUserId, canSee, allowedActions }) {
   const [menu, setMenu] = useState(null);
   const [reply, setReply] = useState(null); // { answer, items }
   const [moving, setMoving] = useState(null);
-  const [deleting, setDeleting] = useState(null);
+  const [deleting, setDeleting] = useState([]);
   const [showing, setShowing] = useState(null); // only in MPOS until now
   const [said, setSaid] = useState(location.state?.said || null);
   const [busy, setBusy] = useState(false);
@@ -152,14 +152,32 @@ function CatalogPage({ kind, token, adminUserId, canSee, allowedActions }) {
     answer(what, [open]);
   };
   const remove = async () => {
-    const item = deleting;
-    setDeleting(null);
-    try { await (kind === 'SERVICE' ? deleteService : deleteProduct)(token, item.id); await after({ done: `${item.name} is deleted.` }); } catch (error) { setSaid({ failed: [error.message] }); }
+    const items = deleting;
+    setDeleting([]); setSaid(null); setBusy(true);
+    let done = 0;
+    const failed = [];
+    if (kind === 'PRODUCT' && items.length > 1) {
+      try {
+        for (let i = 0; i < items.length; i += PER_TIME) {
+          const part = items.slice(i, i + PER_TIME);
+          await deleteProductsBulk(token, part.map((item) => item.id));
+          done += part.length;
+        }
+      } catch (error) { failed.push(error.message); }
+    } else {
+      for (const item of items) { // the server has no call for many services
+        try { await (kind === 'SERVICE' ? deleteService : deleteProduct)(token, item.id); done += 1; } catch (error) { failed.push(`${item.name}: ${error.message}`); }
+      }
+    }
+    await after({ done: done && (items.length === 1 ? `${items[0].name} is deleted.` : `${count(done)} ${done === 1 ? one : many.toLowerCase()} deleted.`), failed });
+    setBusy(false);
   };
 
   const tick = (item, on) => setTicked((old) => { const next = new Set(old); if (on) next.add(item.id); else next.delete(item.id); return next; });
   const inPage = shown.slice(page * pageSize, (page + 1) * pageSize);
-  const canTick = ['check', 'back', 'rejected', 'draft'].includes(show.key) && may.APPROVE;
+  const canApprove = ['check', 'back', 'rejected', 'draft'].includes(show.key) && may.APPROVE;
+  const canTick = canApprove || may.remove;
+  const pageTicked = inPage.length > 0 && inPage.every((item) => ticked.has(item.id));
   const actions = (item) => (
     <div className="pp-menu" onClick={(e) => e.stopPropagation()}>
       <TableRowActionMenu rowId={item.id} openRowId={menu} onToggle={setMenu} actions={[
@@ -167,24 +185,25 @@ function CatalogPage({ kind, token, adminUserId, canSee, allowedActions }) {
         may.edit && { label: 'Edit', onClick: () => navigate(`${pathOf(item)}/edit`) },
         ...answersFor(item, may).reverse().map((answer) => ({ label: answerName(answer, item), onClick: () => answer === 'APPROVE' && item.state === 'SHOP_ONLY' ? setShowing(item) : answerRow(answer, [item]) })),
         may.edit && { label: 'Change category', onClick: () => setMoving(item) },
-        may.remove && { label: 'Delete', danger: true, onClick: () => setDeleting(item) },
+        may.remove && { label: 'Delete', danger: true, onClick: () => setDeleting([item]) },
       ].filter(Boolean)} />
     </div>
   );
   const columns = [
-    canTick && { key: 'select', header: <input type="checkbox" aria-label="Choose all on this page" checked={inPage.length > 0 && inPage.every((item) => ticked.has(item.id))} onChange={(e) => inPage.forEach((item) => tick(item, e.target.checked))} />, render: (_, item) => <input type="checkbox" aria-label={`Choose ${item.name}`} checked={ticked.has(item.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(item, e.target.checked)} /> },
+    canTick && { key: 'select', header: <input type="checkbox" aria-label="Choose all on this page" checked={pageTicked} onChange={(e) => inPage.forEach((item) => tick(item, e.target.checked))} />, render: (_, item) => <input type="checkbox" aria-label={`Choose ${item.name}`} checked={ticked.has(item.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(item, e.target.checked)} /> },
     { key: 'name', header: one === 'product' ? 'Product' : 'Service', sortable: true, render: (_, item) => <div className="cg-what"><Thumb item={item} /><span><b>{item.name}</b> <Tags item={item} state={show.key === 'all'} /><small>{shopText(item)}</small>{item.note && <small className="cg-note">{item.note}</small>}</span></div> },
     { key: 'category', header: 'Category', sortable: true, render: (value) => value || '-' },
-    { key: 'price', header: 'Price', sortable: true, render: (value) => <b>{priceText(value)}</b> },
+    { key: 'price', header: 'Price', sortable: true, render: (value, item) => <b>{priceText(value, item.askPrice)}</b> },
     kind === 'PRODUCT' && !checking && { key: 'stock', header: 'Stock', sortable: true, render: (value) => count(value) },
     { key: 'at', header: checking ? 'Sent from' : 'Last change', sortable: true, render: (value, item) => <span className="cg-when">{checking && (item.fromMpos ? 'MPOS' : 'App')}<small>{seenText(value)}</small></span> },
     !checking && { key: 'actions', header: '', render: (_, item) => actions(item) },
   ].filter(Boolean);
   const card = (item) => (
     <div className="cg-card">
+      {canTick && <input type="checkbox" aria-label={`Choose ${item.name}`} checked={ticked.has(item.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(item, e.target.checked)} />}
       <Thumb item={item} />
       <span><b>{item.name}</b><small>{shopText(item)}</small><small>{item.category || 'No category'}</small>{item.note ? <small className="cg-note">{item.note}</small> : <small>{`${item.fromMpos ? 'MPOS' : 'App'}, ${seenText(item.at)}`}</small>}<Tags item={item} state={show.key === 'all'} /></span>
-      <strong>{priceText(item.price)}</strong>
+      <strong>{priceText(item.price, item.askPrice)}</strong>
     </div>
   );
   const onRow = (item) => (checking && window.innerWidth > 1240 ? setOpenId(item.id) : navigate(pathOf(item)));
@@ -196,7 +215,7 @@ function CatalogPage({ kind, token, adminUserId, canSee, allowedActions }) {
         <nav className="pp-tabs" aria-label="Products and services">
           {kinds.map(([key, path, icon]) => <Link key={key} to={path} aria-current={key === kind ? 'page' : undefined} onClick={() => setSaid(null)}><NavIcon name={icon} size={17} />{WORDS[key][1]} <span>{lists[key] ? count(lists[key].filter(needsCheck).length || lists[key].length) : ''}</span></Link>)}
         </nav>
-        <div className="pp-links">{may.add && <Link className="is-main" to={`/admin/${one}s/create`}><NavIcon name="plus" size={16} />{`Add ${one}`}</Link>}</div>
+        <div className="pp-links">{may.add && kind === 'PRODUCT' && <Link to="/admin/products/quick-add"><NavIcon name="list" size={16} />Quick add</Link>}{may.add && <Link className="is-main" to={`/admin/${one}s/create`}><NavIcon name="plus" size={16} />{`Add ${one}`}</Link>}</div>
       </div>
       <div className="pp-filters is-strip">
         {filters.map((filter) => <button key={filter.key} type="button" disabled={filter.key === 'check' && !!all && !filter.count} aria-pressed={filter === show} onClick={() => pick(filter.key)}><b>{all ? count(filter.count) : '-'}</b><span>{filter.label}</span><NavIcon name={filter.icon} size={16} /></button>)}
@@ -222,14 +241,20 @@ function CatalogPage({ kind, token, adminUserId, canSee, allowedActions }) {
           onRowClick={onRow}
           emptyTitle={checking ? 'Nothing to check' : `No ${many.toLowerCase()} here`}
           emptyDescription={query ? 'Nothing matches your search.' : ''}
-          toolbarRight={canTick && <button type="button" className="pp-export" disabled={!chosen.length || busy} onClick={() => answer('APPROVE', chosen)}>{chosen.length ? `Approve ${chosen.length}` : 'Approve chosen'}</button>}
+          toolbarRight={canTick && (
+            <div className="cg-bulk">
+              {pageTicked && chosen.length < shown.length && <button type="button" className="bf-link" onClick={() => setTicked(new Set(shown.map((item) => item.id)))}>{`Choose all ${count(shown.length)}`}</button>}
+              {canApprove && <button type="button" className="pp-export" disabled={!chosen.length || busy} onClick={() => answer('APPROVE', chosen)}>{chosen.length ? `Approve ${chosen.length}` : 'Approve chosen'}</button>}
+              {may.remove && <button type="button" className="pp-export is-red" disabled={!chosen.length || busy} onClick={() => setDeleting(chosen)}>{chosen.length ? `Delete ${chosen.length}` : 'Delete chosen'}</button>}
+            </div>
+          )}
         />
         {open && <Side key={open.id} token={token} kind={kind} item={open} may={may} busy={busy} version={version} onAnswer={answerOpen} onCategory={() => setMoving(open)} />}
       </div>
       {reply && <ReplyDialog token={token} kind={kind} {...reply} onClose={() => setReply(null)} onDone={after} />}
       {moving && <CategoryDialog token={token} kind={kind} item={moving} adminUserId={adminUserId} onClose={() => setMoving(null)} onDone={(text) => after({ done: text })} />}
       <ConfirmDialog open={!!showing} title={`Show ${showing?.name || ''} in the app?`} message="The shop keeps it only in its MPOS. After this buyers can see it." confirmLabel="Approve" onConfirm={() => { const item = showing; setShowing(null); answer('APPROVE', [item]); }} onCancel={() => setShowing(null)} />
-      <ConfirmDialog open={!!deleting} variant="danger" title={`Delete ${deleting?.name || ''}?`} message="It is removed from the app. This cannot be undone here." confirmLabel="Delete" onConfirm={remove} onCancel={() => setDeleting(null)} />
+      <ConfirmDialog open={deleting.length > 0} variant="danger" title={`Delete ${deleting.length === 1 ? deleting[0].name : `${count(deleting.length)} ${many.toLowerCase()}`}?`} message={`${deleting.length === 1 ? 'It is' : 'They are'} removed from the app. This cannot be undone here.${deleting.some((item) => item.fromMpos) ? ' What is in the MPOS of the shop stays there.' : ''}`} confirmLabel={deleting.length > 1 ? `Delete ${count(deleting.length)}` : 'Delete'} onConfirm={remove} onCancel={() => setDeleting([])} />
     </div>
   );
 }

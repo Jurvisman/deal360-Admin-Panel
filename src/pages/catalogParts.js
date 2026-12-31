@@ -24,7 +24,7 @@ export const fixOf = (item, problems, may) => {
   return may.edit ? ['Fill and approve', `${pathOf(item)}/edit`] : null;
 };
 export const pathOf = (item) => `/admin/${item.kind === 'SERVICE' ? 'services' : 'products'}/${item.id}`;
-export const priceText = (value) => (Number(value) > 0 ? rupees(value) : 'No price');
+export const priceText = (value, ask) => (Number(value) > 0 ? rupees(value) : ask ? 'Ask for price' : 'No price');
 export const picture = (url) => (/^(https?:|data:|blob:)/i.test(url || '') ? url : '');
 
 /** What this admin may do. One permission covers all of it for services. */

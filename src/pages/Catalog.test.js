@@ -202,6 +202,64 @@ test('an edit sends only what changed and can approve in the same step', async (
   expect(api.answerCatalog).toHaveBeenCalledWith('t', 'PRODUCT', 'APPROVE', [1]);
 });
 
+test('price and stock of an MPOS product are saved in the MPOS, the rest here', async () => {
+  formData(); items = [make(1, 'LIVE')];
+  const was = api.fetchCatalogItem.getMockImplementation();
+  api.fetchCatalogItem.mockImplementation(async (...args) => { const res = await was(...args); return { ...res, data: { ...res.data, fromErp: true } }; });
+  api.updateShopItem.mockResolvedValue({});
+  await open('/admin/products/1/edit');
+  type('Selling price ₹', '90'); type('Stock', '12');
+  await press('Save changes');
+  expect(api.updateShopItem).toHaveBeenCalledWith('t', 1, { price: 90, stock: 12 });
+  expect(api.updateProduct).not.toHaveBeenCalled();
+  api.fetchCatalogItem.mockImplementation(was);
+});
+
+test('sizes that are MPOS items: price and stock go to each item, the rest stays here', async () => {
+  formData(); items = [make(1, 'LIVE')];
+  const was = api.fetchCatalogItem.getMockImplementation();
+  const variants = [['7', '1 L', 100, 'APPROVED'], ['8', '5 L', 400, 'DELETED']].map(([variantId, value, sellingPrice, approvalStatus]) => ({ variantId, variantName: value, sellingPrice, mrp: 500, stockQuantity: 5, approvalStatus, fromErp: true, attributes: [{ key: 'size', value }] }));
+  api.fetchCatalogItem.mockImplementation(async (...args) => { const res = await was(...args); return { ...res, data: { ...res.data, fromErp: true } }; });
+  api.getProduct.mockResolvedValue({ data: { ...full, variants } });
+  api.updateShopItem.mockClear(); api.updateShopItem.mockResolvedValue({});
+  await open('/admin/products/1/edit');
+  expect(screen.getByLabelText('Selling price ₹')).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: /Sizes and colours/ }));
+  expect(screen.getByText('Hidden by the shop')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '+ Add a size or colour' })).not.toBeInTheDocument();
+  type('Price of row 1', '90'); type('Stock of row 1', '9');
+  await press('Save changes');
+  expect(api.updateShopItem.mock.calls.map((call) => call.slice(1))).toEqual([[1, { sizeId: '7', price: 90, stock: 9 }]]);
+  expect(api.updateProduct).not.toHaveBeenCalled();
+  api.fetchCatalogItem.mockImplementation(was);
+});
+
+test('many are deleted at once, from every list, after a question', async () => {
+  api.deleteProductsBulk.mockResolvedValue({ data: 2 });
+  await open('/admin/products?show=all');
+  expect(screen.getByRole('button', { name: 'Delete chosen' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Approve chosen' })).toBeNull();
+  fireEvent.click(screen.getAllByLabelText('Choose Item 3')[0]); fireEvent.click(screen.getAllByLabelText('Choose Item 7')[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 2' }));
+  expect(api.deleteProductsBulk).not.toHaveBeenCalled();
+  expect(screen.getByText('Delete 2 products?')).toBeInTheDocument();
+  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Delete 2' }).pop()); });
+  expect(api.deleteProductsBulk).toHaveBeenCalledWith('t', [3, 7]);
+  expect(screen.getByRole('status')).toHaveTextContent('2 products deleted.');
+});
+
+test('services are deleted one by one, and one that fails is named', async () => {
+  api.fetchCatalog.mockResolvedValue({ data: [make(1, 'LIVE', { kind: 'SERVICE' }), make(2, 'LIVE', { kind: 'SERVICE' })] });
+  api.deleteService.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('Not found'));
+  await open('/admin/services?show=all', { kind: 'SERVICE', codes: [...ALL, 'ADMIN_CATALOG_MANAGER_DELETE'] });
+  fireEvent.click(screen.getByLabelText('Choose all on this page'));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 2' }));
+  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Delete 2' }).pop()); });
+  expect(api.deleteService.mock.calls.map((call) => call[1])).toEqual([1, 2]);
+  expect(screen.getByRole('status')).toHaveTextContent('1 service deleted.');
+  expect(screen.getByText('Item 2: Not found')).toBeInTheDocument();
+});
+
 test('sizes keep their number and barcode, and fields of the old category go away', async () => {
   formData(); items = [make(1, 'LIVE')];
   await open('/admin/products/1/edit');

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { importMetaLeads } from '../services/adminApi';
 import { decodeFile, isAdReport, readLeads } from './metaLeadFile';
 
-export const STATUSES = { NEW: 'New', WHATSAPP_SENT: 'WhatsApp sent', NO_ANSWER: 'Call not received', CALLED: 'Called', FOLLOW_UP: 'Follow up', DEMO_SCHEDULED: 'Demo fixed', SETUP_IN_PROGRESS: 'Setup going on', DONE: 'Done', NOT_INTERESTED: 'Not interested' };
+export const STATUSES = { NEW: 'New', WHATSAPP_SENT: 'WhatsApp sent', NO_ANSWER: 'Call not received', CALLED: 'Called', FOLLOW_UP: 'Follow up', DEMO_SCHEDULED: 'Demo fixed', SETUP_IN_PROGRESS: 'Setup going on', SETUP_DONE: 'Setup done', DONE: 'Done', NOT_INTERESTED: 'Not interested' };
 const MESSAGE_KEY = 'deal360_meta_lead_message'; // kept in this browser only
 
 const DEFAULT_MESSAGE = `નમસ્તે {name},

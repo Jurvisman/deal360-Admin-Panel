@@ -81,3 +81,9 @@
   .pp-table td :is(.pp-steps, .pp-doing) { max-width: 160px; }
   .pp-table td .pp-tag { max-width: 115px; }
 }
+/* Many shops at once */
+.pp-tick { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--gsc-primary); }
+.pp-card-top .pp-tick { width: 20px; height: 20px; }
+.pp-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pp-export.is-main { border-color: var(--gsc-primary); background: var(--gsc-primary); color: #fff; }
+.pp-all { padding: 0 4px; border: 0; background: none; color: var(--gsc-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

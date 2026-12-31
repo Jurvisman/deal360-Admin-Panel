@@ -101,6 +101,7 @@ const toSize = (size) => {
   return {
     id: size.variantId, name: size.variantName || '', about: Object.keys(about).length || !size.variantName ? about : { Size: size.variantName }, was: JSON.stringify(about),
     price: asText(size.sellingPrice), mrp: asText(size.mrp), stock: asText(size.stockQuantity), sku: size.sku || '', photo: size.thumbnailImage || '',
+    ...(size.fromErp ? { inMpos: true, hidden: size.approvalStatus === 'DELETED' } : {}),
     barcode: size.barcode, lowStockAlert: size.lowStockAlert, photos: (size.images || []).map((one) => one.url).filter(Boolean),
   };
 };
@@ -135,12 +136,21 @@ export const toForm = (kind, full) => {
 /** The same one again for a new product: without the codes that belong to the old one. */
 export const copyOf = (kind, full) => {
   const form = toForm(kind, full);
-  if (kind === 'PRODUCT') { form.sku = ''; form.sizes = form.sizes.map((size) => ({ ...size, id: undefined, barcode: undefined, sku: '' })); }
+  if (kind === 'PRODUCT') { form.sku = ''; form.sizes = form.sizes.map(({ inMpos, hidden, ...size }) => ({ ...size, id: undefined, barcode: undefined, sku: '' })); }
   return form;
 };
 
 const same = (a, b) => (typeof a === 'object' ? JSON.stringify(a) === JSON.stringify(b) : String(a ?? '').trim() === String(b ?? '').trim());
 export const changedKeys = (before, form) => Object.keys(form).filter((key) => !same(before[key], form[key]));
+
+/** The sizes that live in the MPOS of the shop and have another price or stock now, ready for the server. */
+export const sizesInMpos = (before, form) => (form.sizes || []).filter((size) => size.inMpos).map((size) => {
+  const old = before.sizes.find((one) => one.id === size.id) || {};
+  const changed = ['price', 'mrp', 'stock'].filter((key) => size[key] !== '' && Number(size[key]) !== Number(old[key]));
+  return changed.length ? { sizeId: size.id, ...Object.fromEntries(changed.map((key) => [key, Number(size[key])])) } : null;
+}).filter(Boolean);
+/** What of the sizes is not in MPOS: the words, the photo, the rows. */
+export const sizesHere = (form) => (form.sizes || []).map(({ price, mrp, stock, ...size }) => (size.inMpos ? size : { ...size, price, mrp, stock }));
 
 /** What is wrong or missing: { key: text }. Category fields are "more.key", sizes are "sizes". */
 export const mistakes = (kind, form, fields = []) => {

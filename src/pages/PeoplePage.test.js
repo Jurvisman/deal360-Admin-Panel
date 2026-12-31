@@ -74,3 +74,22 @@ test('dates are easy to read, and a name cannot become a formula in Excel', () =
   expect(seenText(null, now)).toBe('Never');
   expect(toCsv([{ ...users[0], name: '=1+1' }], true)).toContain('"\'=1+1"');
 });
+
+test('settings of the chosen shops are changed together, and it says which were not', async () => {
+  api.saveManyShopSettings.mockResolvedValue({ data: { done: 1, failed: [{ id: 9, name: 'Maa Hardware', reason: 'Missing: opening hours' }] } });
+  await open('business', { codes: [...ALL, 'ADMIN_BUSINESS_KYC_UPDATE'] });
+  expect(screen.queryByRole('button', { name: /^Change settings/ })).toBeNull();
+  fireEvent.click(screen.getByLabelText('Choose all on this page'));
+  fireEvent.click(screen.getByRole('button', { name: /^Change settings of/ }));
+  const save = screen.getByRole('button', { name: /^Change \d+ shops$/ });
+  expect(save).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Online orders'), { target: { value: 'on' } });
+  fireEvent.change(screen.getByLabelText('Returns'), { target: { value: '0' } });
+  await act(async () => { fireEvent.click(save); });
+  const [, ids, change] = api.saveManyShopSettings.mock.calls[0];
+  expect(ids.length).toBeGreaterThan(1);
+  expect(change).toEqual({ acceptOrders: true, returnDays: 0 });
+  expect(screen.getByText('1 shop saved.')).toBeInTheDocument();
+  expect(screen.getByText('Missing: opening hours')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/admin/businesses/9?tab=settings');
+});

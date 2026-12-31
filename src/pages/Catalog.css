@@ -83,6 +83,9 @@
 .cg-history b { font-weight: 600; }
 .cg-bar { display: none; }
 
+.cg-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.cg-bulk .is-red:enabled { border-color: #E3B4B4; color: #A61B1B; }
+.cg-card > input { flex: none; align-self: center; width: 20px; height: 20px; accent-color: var(--gsc-primary); }
 .cg-card { display: flex; gap: 12px; }
 .cg-card > :is(img, i) { width: 62px; height: 62px; }
 .cg-card > span { flex: 1; min-width: 0; }
@@ -148,6 +151,7 @@
 .cf-shot { position: relative; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border: 1px dashed #B9B4CC; border-radius: 9px; color: var(--gsc-primary); overflow: hidden; cursor: pointer; }
 .cf-shot img { width: 100%; height: 100%; object-fit: cover; }
 .cf .cf-size .cf-x { flex: none; }
+.cf-hidden { flex: none; width: 74px; color: var(--d-soft); font-size: 12.5px; line-height: 1.25; }
 .cf-look > :is(img, i) { display: grid; place-items: center; width: 100%; height: 170px; margin-bottom: 10px; border-radius: 11px; background: #F6F5FA; color: var(--d-soft); object-fit: contain; }
 .cf-look > b { display: block; color: var(--d-ink); font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
 .cf .cf-look .cg-price { margin-top: 2px; color: var(--d-ink); }

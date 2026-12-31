@@ -5,12 +5,12 @@ import { SearchableSelect } from '../components';
 import NavIcon from '../components/NavIcon';
 import {
   answerCatalog, createProduct, createService, fetchCategoryRows, fetchPeople, listAttributeDefinitions, listAttributeMappings, listBrandOptions, listUoms,
-  reviewProductBrand, updateProduct, updateService, uploadBannerImages,
+  reviewProductBrand, updateProduct, updateService, updateShopItem, uploadBannerImages,
 } from '../services/adminApi';
 import { useLeaveGuard } from './BusinessAddPage';
 import { Choice, Fold } from './BusinessFormCards';
 import { Said } from './CatalogPage';
-import { FIELDS, UNIT_OF, categoryFields, changedKeys, copyOf, mayWait, mistakes, newCode, newSize, priceKey, sizeColumns, sizeValue, toForm, toPayload, touched } from './catalogForm';
+import { FIELDS, UNIT_OF, categoryFields, changedKeys, copyOf, mayWait, mistakes, newCode, newSize, priceKey, sizeColumns, sizeValue, sizesHere, sizesInMpos, toForm, toPayload, touched } from './catalogForm';
 import { words } from './catalogDetails';
 import { STATES, categoryChoices, mayDo, pathOf, priceText, useCatalogItem } from './catalogParts';
 import { rupees } from './TodayCharts';
@@ -19,6 +19,8 @@ import './Business.css';
 import './Catalog.css';
 
 const PHOTOS = 8;
+/** These live in the MPOS of the shop, so they are saved there: our key, and the name the server uses. */
+const IN_MPOS = { productName: 'name', sellingPrice: 'price', mrp: 'mrp', stockQuantity: 'stock' };
 const onlyNumber = (text, whole) => { const [first, ...rest] = text.replace(whole ? /\D/g : /[^\d.]/g, '').split('.'); return rest.length ? `${first}.${rest.join('')}` : first; };
 
 /** The label, the box, and one line under it: what is wrong, or what it was before. */
@@ -33,7 +35,7 @@ const Box = ({ name, label, error, was, hint, className = '', children }) => {
   );
 };
 
-const One = ({ field: [key, label, type, more = {}], form, before, errors, units, locked, onChange }) => {
+const One = ({ field: [key, label, type, more = {}], form, before, errors, units, locked = [], onChange }) => {
   const value = form[key];
   if (type === 'tick') return <label className="bf-tick"><input type="checkbox" checked={!!value} onChange={(e) => onChange({ [key]: e.target.checked })} /><span>{label}{before && !!before[key] !== !!value && <small>{`Was: ${before[key] ? 'yes' : 'no'}`}</small>}</span></label>;
   const options = type === 'unit' ? units : more.options;
@@ -41,9 +43,9 @@ const One = ({ field: [key, label, type, more = {}], form, before, errors, units
   const size = more.span ? 'is-two' : more.wide || type === 'area' ? 'is-wide' : type === 'number' || options ? 'is-half' : '';
   return (
     <Box name={key} label={label} error={errors[key]} was={before && before[key].trim() !== value.trim() ? nameOf(before[key]) : undefined} hint={more.hint} className={size}>
-      {(box) => (options ? <select {...box} value={value} disabled={locked} onChange={(e) => onChange({ [key]: e.target.value })}><Choice value={value} options={options} /></select>
+      {(box) => (options ? <select {...box} value={value} onChange={(e) => onChange({ [key]: e.target.value })}><Choice value={value} options={options} /></select>
         : type === 'area' ? <textarea {...box} rows={['shortDescription', 'fullDescription'].includes(key) ? 3 : 2} maxLength={more.max} value={value} onChange={(e) => onChange({ [key]: e.target.value })} />
-          : <input {...box} type="text" autoComplete="off" inputMode={type === 'number' ? (more.whole ? 'numeric' : 'decimal') : undefined} maxLength={more.max} placeholder={more.hold} value={value} disabled={locked}
+          : <input {...box} type="text" autoComplete="off" disabled={locked.includes(key)} inputMode={type === 'number' ? (more.whole ? 'numeric' : 'decimal') : undefined} maxLength={more.max} placeholder={more.hold} value={value}
             onChange={(e) => onChange({ [key]: type === 'number' ? onlyNumber(e.target.value, more.whole) : e.target.value })} />)}
     </Box>
   );
@@ -110,6 +112,7 @@ const SizePhoto = ({ token, url, label, onDone }) => {
 
 const Sizes = ({ token, form, error, onChange }) => {
   const { sizes } = form;
+  const inMpos = sizes.some((size) => size.inMpos); // each is an item of the shop: they are made and hidden there
   const columns = sizeColumns(sizes);
   const set = (at, change) => onChange((old) => old.map((size, i) => (i === at ? { ...size, ...(typeof change === 'function' ? change(size) : change) } : size)));
   const about = (at, column, value) => set(at, (size) => ({ about: { ...Object.fromEntries(Object.entries(size.about).filter(([key]) => key.toLowerCase() !== column.toLowerCase())), ...(value ? { [column]: value } : {}) } }));
@@ -126,11 +129,11 @@ const Sizes = ({ token, form, error, onChange }) => {
           {cell(at, 'MRP', { inputMode: 'decimal', placeholder: form.mrp, value: size.mrp, onChange: (e) => set(at, { mrp: onlyNumber(e.target.value) }) })}
           {cell(at, 'Stock', { inputMode: 'numeric', value: size.stock, onChange: (e) => set(at, { stock: onlyNumber(e.target.value, true) }) })}
           {cell(at, 'Item code', { value: size.sku, onChange: (e) => set(at, { sku: e.target.value }) })}
-          <button type="button" className="cf-x" aria-label={`Remove row ${at + 1}`} onClick={() => onChange((old) => old.filter((_, i) => i !== at))}>×</button>
+          {size.inMpos ? size.hidden && <small className="cf-hidden">Hidden by the shop</small> : <button type="button" className="cf-x" aria-label={`Remove row ${at + 1}`} onClick={() => onChange((old) => old.filter((_, i) => i !== at))}>×</button>}
         </div>
       ))}
       {error && <p className="is-bad" role="alert">{error}</p>}
-      <button type="button" className="bf-link" onClick={() => onChange((old) => [...old, newSize(old[old.length - 1])])}>+ Add a size or colour</button>
+      {inMpos ? <p className="bf-small">A new size comes from Quick add, with the same product name.</p> : <button type="button" className="bf-link" onClick={() => onChange((old) => [...old, newSize(old[old.length - 1])])}>+ Add a size or colour</button>}
     </div>
   );
 };
@@ -205,6 +208,7 @@ const Form = ({ kind, token, adminUserId, allowedActions, saved, copied }) => {
   const noKyc = isNew ? shop?.stage === 'KYC' : !saved.shop.verified;
   const state = saved?.item.state;
   const live = state === 'LIVE';
+  const bySize = !!saved?.fromErp && form.sizes.some((size) => size.inMpos); // price and stock are those of the sizes
   const missing = mistakes(kind, form, fields);
   if (!isNew && !changed.includes('sizes')) delete missing.sizes; // old rows that nobody touched do not stop a save
   const canApprove = may.APPROVE && !noKyc;
@@ -215,7 +219,7 @@ const Form = ({ kind, token, adminUserId, allowedActions, saved, copied }) => {
   };
   const changeMore = (key, value) => { setForm((old) => ({ ...old, more: { ...old.more, [key]: value } })); setErrors((old) => ({ ...old, [`more.${key}`]: undefined })); };
   const changeSizes = (make) => {
-    setForm((old) => { const sizes = make(old.sizes); return { ...old, sizes, ...(sizes.length ? { stockQuantity: String(sizes.reduce((sum, size) => sum + Number(size.stock || 0), 0)) } : {}) }; });
+    setForm((old) => { const sizes = make(old.sizes); return { ...old, sizes, ...(sizes.length ? { stockQuantity: String(sizes.reduce((sum, size) => sum + (size.hidden ? 0 : Number(size.stock || 0)), 0)) } : {}) }; });
     setErrors((old) => ({ ...old, sizes: undefined, stockQuantity: undefined }));
   };
 
@@ -250,9 +254,22 @@ const Form = ({ kind, token, adminUserId, allowedActions, saved, copied }) => {
         const made = await (service ? createService : createProduct)(token, body);
         id = made?.data?.[service ? 'service_id' : 'product_id'];
       } else if (changed.length || (approve && !service && !form.sku.trim())) {
-        const body = { userId: Number(adminUserId), ...toPayload(kind, form, changed, { fields, chain: choice?.chain, saved: true, full: saved.full }) };
+        const there = saved.fromErp ? changed.filter((key) => IN_MPOS[key] && !(bySize && key !== 'productName')) : [];
+        for (const size of bySize ? sizesInMpos(before, form) : []) {
+          // eslint-disable-next-line no-await-in-loop
+          await updateShopItem(token, id, size); // one after the other: they change the same product
+          setBefore((old) => ({ ...old, sizes: old.sizes.map((one) => (one.id === size.sizeId ? form.sizes.find((now) => now.id === one.id) : one)) }));
+        }
+        if (there.length) {
+          const sent = toPayload(kind, form, there, { saved: true });
+          await updateShopItem(token, id, Object.fromEntries(Object.entries(sent).map(([key, value]) => [IN_MPOS[key], value])));
+          setBefore((old) => ({ ...old, ...Object.fromEntries(there.map((key) => [key, form[key]])) })); // saved already, also when the rest fails
+        }
+        const sameSizes = bySize && JSON.stringify(sizesHere(before)) === JSON.stringify(sizesHere(form));
+        const here = changed.filter((key) => !there.includes(key) && !(bySize && ['sellingPrice', 'mrp', 'stockQuantity'].includes(key)) && !(sameSizes && key === 'sizes'));
+        const body = { userId: Number(adminUserId), ...toPayload(kind, form, here, { fields, chain: choice?.chain, saved: true, full: saved.full }) };
         if (approve && !service && !form.sku.trim()) body.sku = newCode();
-        await (service ? updateService : updateProduct)(token, id, body);
+        if (Object.keys(body).length > 1) await (service ? updateService : updateProduct)(token, id, body);
       }
     } catch (error) { setProblem(error.message); setBusy(''); return; }
 
@@ -275,8 +292,7 @@ const Form = ({ kind, token, adminUserId, allowedActions, saved, copied }) => {
   };
 
   const back = isNew ? (params.get('businessId') ? `/admin/businesses/${params.get('businessId')}` : `/admin/${one}s`) : pathOf(saved.item);
-  const cards = { form, before: isNew ? null : before, errors, units: lists.units, onChange: change };
-  const erp = saved?.fromErp ? ['productName', 'sellingPrice', 'mrp', 'stockQuantity'] : [];
+  const cards = { form, before: isNew ? null : before, errors, units: lists.units, locked: bySize ? ['sellingPrice', 'mrp', 'stockQuantity'] : [], onChange: change };
   const all = FIELDS[kind];
   const byUnit = UNIT_OF[form.pricingModel];
   const price = all.price.filter(([key]) => !(key === 'priceUnit' && (byUnit || form.pricingModel === 'ASK_QUOTE')) && !(key === 'basePrice' && form.pricingModel === 'ASK_QUOTE'));
@@ -307,7 +323,7 @@ const Form = ({ kind, token, adminUserId, allowedActions, saved, copied }) => {
                   {(box) => <SearchableSelect id={box.id} label="Shop" hasError={!!errors.shop} value={shopId} onChange={(value) => { setShopId(value || ''); setErrors((old) => ({ ...old, shop: undefined })); }} isLoading={!lists.shops} options={(lists.shops || []).map((row) => ({ value: row.userId, label: row.shopName || row.name || row.phone, subLabel: [row.phone, row.city].filter(Boolean).join(', ') }))} placeholder="Choose the shop" searchPlaceholder="Type a name or number" />}
                 </Box>
               )}
-              <One {...cards} field={all.name} locked={erp.includes(all.name[0])} />
+              <One {...cards} field={all.name} />
               {!service && (
                 <Box name="brandName" label="Brand" was={!isNew && changed.includes('brandName') ? before.brandName : undefined}>
                   {(box) => <><input {...box} type="text" autoComplete="off" list="bf-brands" placeholder="If it has one" value={form.brandName} onChange={(e) => change({ brandName: e.target.value })} /><datalist id="bf-brands">{lists.brands.map((brand) => <option key={brand.id} value={brand.brandName} />)}</datalist></>}
@@ -322,8 +338,8 @@ const Form = ({ kind, token, adminUserId, allowedActions, saved, copied }) => {
           <Photos token={token} photos={form.photos} error={errors.photos} onChange={(photos) => change({ photos })} onBusy={setUploading} />
           <section className="bf-card">
             <h2>{service ? 'Price and work' : 'Price and stock'}</h2>
-            {erp.length > 0 && <p className="bf-small cf-erp">Name, price, MRP and stock come from the ERP of the shop. They can be changed there.</p>}
-            <div className="bf-grid">{price.map((field) => <One key={field[0]} {...cards} field={field} locked={erp.includes(field[0])} />)}</div>
+            {saved?.fromErp && <p className="bf-small cf-erp">{bySize ? 'Price and stock of each size also change in the MPOS of the shop.' : 'Name, price, MRP and stock also change in the MPOS of the shop.'}</p>}
+            <div className="bf-grid">{price.map((field) => <One key={field[0]} {...cards} field={field} />)}</div>
           </section>
           {fieldProblem && <p className="bf-bad" role="alert">{`The fields of this category could not be loaded: ${fieldProblem}`} <button type="button" className="bf-link" onClick={retry}>Try again</button></p>}
           {must.length > 0 && <section className="bf-card"><h2>{`Must fill for ${choice.label}`}</h2><div className="bf-grid">{must.map(showField)}</div></section>}

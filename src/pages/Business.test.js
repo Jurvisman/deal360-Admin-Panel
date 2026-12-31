@@ -59,6 +59,7 @@ test('adds a business with an OTP, and says when the number has a business alrea
   api.createUserAccount.mockResolvedValue({ data: { id: 77 } });
   show('/add', <BusinessAddPage token="t" allowedActions={ALL} />, '/add');
   await waitFor(() => expect(api.fetchPeople).toHaveBeenCalledTimes(2));
+  fireEvent.click(screen.getByLabelText(/The owner is with me/));
   type('Mobile number', '9800000004');
   expect(await screen.findByText(/already has a business/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Send OTP' })).toBeDisabled();
@@ -75,7 +76,7 @@ test('adds a business with an OTP, and says when the number has a business alrea
   await screen.findByText('Mobile number checked');
   type('Owner name', 'Sanjay Parmar');
   type('Shop name', 'Parmar Store');
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByLabelText(/accepted the terms/));
   type('Pincode', '388001');
   expect(await screen.findByText('City filled from the pincode')).toBeInTheDocument();
   await waitFor(() => expect(screen.getByLabelText('City')).toHaveDisplayValue('Anand'));
@@ -83,13 +84,13 @@ test('adds a business with an OTP, and says when the number has a business alrea
   // The details fail once: the account is not made a second time.
   api.updateBusinessProfile.mockRejectedValueOnce(new Error('No net'));
   fireEvent.click(screen.getByRole('button', { name: 'Add business' }));
-  expect(await screen.findByText(/account is made, but the other details are not saved: No net/)).toBeInTheDocument();
+  expect(await screen.findByText(/account is made, but this is left: No net/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
-  expect(await screen.findByText('Parmar Store is added')).toBeInTheDocument();
+  expect(await screen.findByText('Other page')).toBeInTheDocument(); // Quick add, for its products
+  expect(api.makeShopLive).toHaveBeenCalledWith('t', 77);
   expect(api.createUserAccount).toHaveBeenCalledTimes(1);
   expect(api.createUserAccount.mock.calls[0][1]).toMatchObject({ number: '9811111111', userType: 'BUSINESS', termsAccepted: true });
   expect(api.updateBusinessProfile).toHaveBeenLastCalledWith('t', 77, expect.objectContaining({ businessName: 'Parmar Store', postalCode: '388001', cityCode: 'ANA' }));
-  expect(screen.getByText('Add a product').closest('a')).toHaveAttribute('href', '/admin/products/create?businessId=77');
 });
 
 test('edit shows what changed, can undo, and saves only when something changed', async () => {
@@ -108,7 +109,7 @@ test('edit shows what changed, can undo, and saves only when something changed',
   expect(api.updateBusinessAccount).toHaveBeenCalledWith('t', '7', { name: 'Kavita Shah' });
 });
 
-test('KYC: approve asks first, send back needs a reason, a plan that is not started stops the approval', async () => {
+test('KYC: approve asks first, send back needs a reason, a paid plan starts with the approval', async () => {
   const page = () => show('/admin/businesses/7?tab=kyc', <BusinessViewPage token="t" allowedActions={ALL} />, '/admin/businesses/:id');
   const { unmount } = page();
   const back = await screen.findByRole('button', { name: 'Send back' });
@@ -124,8 +125,12 @@ test('KYC: approve asks first, send back needs a reason, a plan that is not star
 
   api.listSubscriptionAssignments.mockResolvedValue({ data: { subscriptions: [{ id: 3, plan_name: 'MPOS', status: 'PENDING_ACTIVATION' }] } });
   page();
-  expect(await screen.findByText(/Start MPOS first/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Approve KYC' })).toBeDisabled();
+  expect(await screen.findByText(/MPOS is paid. It starts when you approve/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Start plan' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Approve KYC' }));
+  expect(screen.getByText(/MPOS starts now and MPOS opens for them/)).toBeInTheDocument();
+  fireEvent.click(within(document.querySelector('.confirm-dialog')).getByRole('button', { name: 'Approve KYC' }));
+  await waitFor(() => expect(api.updateBusinessProfileStatus).toHaveBeenCalledWith('t', 9, 'VERIFIED', null));
 });
 
 test('the page still opens when one list cannot be loaded, and blocking asks first', async () => {

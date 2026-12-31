@@ -1,22 +1,24 @@
-// One business: Overview, KYC, products and services, orders and money, leads.
+// One business: Overview, KYC, products and services, orders and money, leads, settings.
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components';
 import {
-  activateBusinessSubscription, assignSubscriptionPlan, createIndustry, fetchBusinessDetails, fetchCrmLeads, fetchPeople, getAddonHistory,
+  activateBusinessSubscription, assignSubscriptionPlan, createIndustry, fetchBusinessDetails, fetchCrmLeads, fetchOwnerConfirm, fetchPeople, getAddonHistory,
   getBusinessFeatureUsage, getBusinessLeadSummary, getBusinessOrderSummary, getBusinessPaymentSummary, getUserBusinessScore, listIndustries,
   listProductsByBusinessUser, listServicesByBusinessUser, listSubscriptionAssignments, listSubscriptionPlans, updateBusinessAccount,
   updateBusinessProfileStatus, updateCrmLead,
 } from '../services/adminApi';
 import BusinessKyc, { Rows } from './BusinessKyc';
-import { ENTITY, SELLS_TO, initialsOf, lastFour, saveBusiness, segmentOf, toForm } from './businessForm';
+import { ENTITY, SELLS_TO, initialsOf, lastFour, saveBusiness, segmentOf, toForm, canGivePlan, planTimes } from './businessForm';
 import { statusOf } from './businessStatus';
 import { Dialog, PhoneIcon, WhatsAppIcon, dateText as dayText, dateTimeText as timeText, whatsAppUrl } from './leadParts';
+import OwnerConfirm from './OwnerConfirm';
+import ShopSettings from './ShopSettings';
 import { count, rupees } from './TodayCharts';
 import './People.css';
 import './Business.css';
 
-const TABS = [['', 'Overview'], ['kyc', 'KYC'], ['products', 'Products and services'], ['money', 'Orders and money'], ['leads', 'Leads']];
+const TABS = [['', 'Overview'], ['kyc', 'KYC'], ['products', 'Products and services'], ['money', 'Orders and money'], ['leads', 'Leads'], ['settings', 'Settings']];
 const SOURCES = { META: 'Meta ads', WEBSITE: 'the website', APP: 'the app form', MANUAL: 'our team' };
 // The server sends UTC times without saying so. A plain date stays as it is.
 const utc = (value) => (/T[\d:.]+$/.test(value || '') ? `${value}Z` : value);
@@ -67,14 +69,10 @@ const PlanDialog = ({ token, userId, current, onClose, onDone }) => {
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    listSubscriptionPlans(token).then((res) => setPlans((res?.data?.plans || []).filter((plan) => plan.is_active === 1 && plan.user_type === 'BUSINESS'))).catch((error) => { setPlans([]); setProblem(error.message); });
+    listSubscriptionPlans(token).then((res) => setPlans((res?.data?.plans || []).filter(canGivePlan))).catch((error) => { setPlans([]); setProblem(error.message); });
   }, [token]);
   const plan = plans?.find((item) => String(item.id) === planId);
-  const tiers = plan?.duration_pricing_enabled ? [1, 3, 6, 12].map((n) => {
-    const off = Number(plan[`duration_${n}m_discount_percent`]) || 0;
-    const free = Number(plan[`duration_${n}m_bonus_months`]) || 0;
-    return [n, `${n} ${n === 1 ? 'month' : 'months'}${free ? ` + ${free} free` : ''}, ${rupees(Number(plan.price) * n * (1 - off / 100))}`];
-  }) : null;
+  const tiers = planTimes(plan);
   const save = async () => {
     setBusy(true); setProblem('');
     try {
@@ -172,6 +170,7 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
   const [people, setPeople] = useState([]);
   const [industries, setIndustries] = useState([]);
   const [lead, setLead] = useState(null);
+  const [owner, setOwner] = useState(null); // only for a shop made without OTP
   const [problem, setProblem] = useState('');
   const [said, setSaid] = useState('');
   const [dialog, setDialog] = useState('');
@@ -185,6 +184,7 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
       if (!details?.user) throw new Error('This business was not found.');
       setData(details);
     } catch (error) { setProblem(error.message); return; }
+    fetchOwnerConfirm(token, id).then((res) => setOwner(res?.data?.state ? res.data : null)).catch(() => {});
     const get = (call, read) => call.then((res) => read(res?.data) ?? null).catch(() => null); // null: could not be loaded
     const [products, services, orders, payments, subs, usage, addons, leads, score] = await Promise.all([
       get(listProductsByBusinessUser(token, id), (d) => d?.products || []), get(listServicesByBusinessUser(token, id), (d) => d?.services || []),
@@ -195,7 +195,7 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
     setMore({ products, services, orders, payments, subs, usage, addons, leads, score });
   }, [token, id]);
 
-  useEffect(() => { setData(null); setMore(null); setLead(null); setMenu(false); setDialog(''); load(); }, [load]);
+  useEffect(() => { setData(null); setMore(null); setLead(null); setOwner(null); setMenu(false); setDialog(''); load(); }, [load]);
   useEffect(() => { setSaid(location.state?.saved || ''); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchPeople(token, 'business').then((res) => setPeople(res?.data || [])).catch(() => {});
@@ -225,7 +225,9 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
   const approved = status === 'VERIFIED';
   const toCheck = row ? row.toCheck : status === 'UNDER_REVIEW' || status === 'SUBMITTED';
   const blocked = user.active === 0 || !!row?.blocked;
-  const [statusText, statusClass] = toCheck ? ['KYC to check', 'is-amber'] : statusOf(blocked ? { active: 0 } : user, profile);
+  const unseen = !!owner && owner.state !== 'CONFIRMED'; // the owner has not answered in the app yet
+  const held = unseen && owner.state !== 'LIVE';
+  const [statusText, statusClass] = held && !blocked ? [owner.state === 'DENIED' ? 'Wrong number' : 'Not live', 'is-amber'] : toCheck ? ['KYC to check', 'is-amber'] : statusOf(blocked ? { active: 0 } : user, profile);
   const subs = [...(more?.subs || [])].sort(byTime('start_date', -1));
   const pending = subs.find((sub) => sub.status === 'PENDING_ACTIVATION');
   const plan = subs.find((sub) => sub.status === 'ACTIVE' && Number(sub.amount_paid) > 0) || subs.find((sub) => sub.status === 'ACTIVE');
@@ -248,6 +250,7 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
   };
   const addLinks = [
     can('ADMIN_PRODUCTS_CREATE') && [`/admin/products/create?businessId=${id}`, 'Add product'],
+    can('ADMIN_PRODUCTS_CREATE') && [`/admin/products/quick-add?businessId=${id}`, 'Quick add products'],
     can('ADMIN_CATALOG_MANAGER_READ') && [`/admin/services/create?businessId=${id}`, 'Add service'],
   ].filter(Boolean);
 
@@ -255,15 +258,15 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
     { name: 'Signed up', done: true, text: dateText(user.createdAt) },
     { name: 'KYC', done: approved, text: approved ? `Approved ${dateText(profile.approvedAt)}` : toCheck ? 'Waiting for our check' : status === 'REJECTED' ? 'Sent back' : 'Not finished' },
     { name: 'Product', done: items > 0, text: items ? [products.length && `${products.length} ${products.length === 1 ? 'product' : 'products'}`, services.length && `${services.length} ${services.length === 1 ? 'service' : 'services'}`].filter(Boolean).join(', ') : 'Not added' },
-    { name: 'Plan', done: row ? row.paidPlan : Number(plan?.amount_paid) > 0, text: pending ? 'Not started yet' : openPayment ? 'Payment not done' : plan?.plan_name || 'No plan' },
+    { name: 'Plan', done: row ? row.paidPlan : Number(plan?.amount_paid) > 0, text: pending ? (approved ? 'Not started yet' : 'Paid, starts on approval') : openPayment ? 'Payment not done' : plan?.plan_name || 'No plan' },
     { name: 'First order', done: salesOrders > 0, text: salesOrders ? `${salesOrders} ${salesOrders === 1 ? 'order' : 'orders'}` : 'Not yet' },
     { name: 'First bill', done: row?.stage === 'RUNNING', text: row?.stage === 'RUNNING' ? 'Done' : row?.stage === 'BILL' ? 'Not yet' : '' },
   ];
   // The one thing to do now, in the order of importance.
-  const todo = more && (
+  const todo = more && !(held && !blocked) && (
     (blocked && ['This business is blocked', 'They cannot use the app.', canApprove && <button type="button" className="bf-main" onClick={() => setDialog('unblock')}>Unblock</button>])
-    || (pending && [`${pending.plan_name || 'The plan'} is paid but not started`, 'Start it before you approve the KYC.', canStart && <button type="button" className="bf-main" onClick={() => setDialog('activate')}>Start plan</button>])
-    || (toCheck && ['KYC is waiting for our check', 'Look at the papers and approve, or send it back.', <button type="button" className="bf-main" onClick={() => go('kyc')}>Check KYC</button>])
+    || (pending && approved && [`${pending.plan_name || 'The plan'} is paid but not started`, 'Start it so they can use it.', canStart && <button type="button" className="bf-main" onClick={() => setDialog('activate')}>Start plan</button>])
+    || (toCheck && ['KYC is waiting for our check', pending ? `Look at the papers and approve. ${pending.plan_name || 'The plan'} starts with it.` : 'Look at the papers and approve, or send it back.', <button type="button" className="bf-main" onClick={() => go('kyc')}>Check KYC</button>])
     || (openPayment && [`Payment of ${rupees(amountOf(openPayment))} was not finished`, dateTimeText(openPayment.paymentDate),
       <a className="bf-main is-wa" target="_blank" rel="noopener noreferrer" href={whatsAppUrl(phone, `નમસ્તે ${profile.ownerName || user.name || ''},\n\nતમારું ${rupees(amountOf(openPayment))} નું Deal360 પેમેન્ટ પૂરું થયું નથી.\n\nએપ ખોલીને ફરી પેમેન્ટ કરી શકો છો. કોઈ તકલીફ હોય તો આ નંબર પર જવાબ આપો.\n\nટીમ Deal360`)}><WhatsAppIcon />Remind them</a>])
     || (status === 'REJECTED' && ['KYC was sent back', profile.rejectionReason || 'No reason was written.', null])
@@ -312,15 +315,17 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
       </header>
       {said && <p className="bf-said" role="status">{said}</p>}
       {problem && <p className="bf-bad" role="alert">{problem}</p>}
+      {unseen && <OwnerConfirm token={token} userId={id} phone={phone} ownerName={profile.ownerName || user.name || ''} owner={owner} canChange={canApprove} onDone={finish} />}
       <div className="bf-tabs" role="tablist">
         {TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => go(key)}>{label}{tabCount[key] ? <span>{count(tabCount[key])}</span> : ''}</button>)}
       </div>
 
       {tab === 'kyc' && (
-        <BusinessKyc profile={profile} pending={pending} canEdit={canEdit} canDecide={canApprove} approved={approved} next={next} onStart={canStart ? () => setDialog('activate') : null}
+        <BusinessKyc profile={profile} pending={pending} canEdit={canEdit} canDecide={canApprove} approved={approved} next={next}
           editTo={`/admin/businesses/${id}/edit`} decide={async (value, reason) => { await updateBusinessProfileStatus(token, profile.profileId, value, reason); finish(value === 'VERIFIED' ? 'KYC approved' : 'KYC sent back'); }} />
       )}
-      {tab !== 'kyc' && !more && <p className="bf-wait">Loading…</p>}
+      {tab === 'settings' && <ShopSettings key={id} token={token} userId={id} address={address} canEdit={canEdit} onChanged={() => fetchBusinessDetails(token, id).then((res) => res?.data?.user && setData(res.data)).catch(() => {})} />}
+      {tab !== 'kyc' && tab !== 'settings' && !more && <p className="bf-wait">Loading…</p>}
       {tab === '' && more && (
         <div className="bf-two">
           <div className="bf-col">
@@ -333,7 +338,7 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
                 ['Mobile', phone], ['Industry', profile.industry && (unknownIndustry && canEdit ? <button type="button" className="bf-link" onClick={() => setDialog('industry')}>{`${profile.industry} (not in our list)`}</button> : profile.industry)],
                 ['WhatsApp', profile.whatsappNumber !== phone && profile.whatsappNumber], ['Email', profile.email], ['Opens', profile.hours], ['GST', profile.gstNumber],
                 ['Bank', [profile.bankName, lastFour(profile.accountNumber)].filter(Boolean).join(', ')], ['Website', profile.website],
-                ['Address', address && (profile.mapLink ? <a href={profile.mapLink} target="_blank" rel="noopener noreferrer">{address}</a> : address)], ['Selling', profile.cartEnabled === false && 'Online orders are off'],
+                ['Address', address && (profile.mapLink ? <a href={profile.mapLink} target="_blank" rel="noopener noreferrer">{address}</a> : address)], ['Selling', profile.cartEnabled === false && <button type="button" className="bf-link" onClick={() => go('settings')}>Online orders are off</button>],
               ]} />
               {profile.description && <p className="bf-about">{profile.description}</p>}
               {profile.galleryImages?.length > 0 && <div className="bf-shots">{profile.galleryImages.map((url) => <a key={url} href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt="Shop" loading="lazy" /></a>)}</div>}
@@ -378,7 +383,7 @@ function BusinessViewPage({ token, allowedActions, canSee = () => false }) {
           </div>
           <aside className="bf-col">
             <section className="bf-card"><h2>Plan {canPlan && <button type="button" className="bf-link" onClick={() => setDialog('plan')}>{plan ? 'Change' : 'Give a plan'}</button>}</h2>
-              {pending && <div className="bf-pending"><b>{`${pending.plan_name} is not started`}</b>{canStart && <button type="button" className="bf-main" onClick={() => setDialog('activate')}>Start plan</button>}</div>}
+              {pending && <div className="bf-pending"><b>{approved ? `${pending.plan_name} is not started` : `${pending.plan_name} starts when the KYC is approved`}</b>{approved && canStart && <button type="button" className="bf-main" onClick={() => setDialog('activate')}>Start plan</button>}</div>}
               <List items={more.subs && subs} empty="No plan yet." first={3} row={(sub) => <Line key={sub.id} title={sub.plan_name || 'Plan'} sub={[sub.start_date && dateText(sub.start_date), sub.end_date && `to ${dateText(sub.end_date)}`, sub.activation_note].filter(Boolean).join(' ')} right={sub.amount_paid != null && rupees(sub.amount_paid)} status={sub.status} />} />
             </section>
             {more.usage?.some((sub) => sub.features?.length) && (
