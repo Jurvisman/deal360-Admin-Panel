@@ -72,9 +72,15 @@ export const toCsv = (rows, isUsers) => [
     : [row.shopName, row.name, row.phone, row.city, row.text, row.from, row.plan, dateText(row.seenAt), dateText(row.joinedAt)])),
 ].map((line) => line.map(csvCell).join(',')).join('\r\n');
 
+/** The photo of the shop, or its first letters when there is none or it does not open. */
+const Face = ({ row }) => {
+  const [broken, setBroken] = useState(false);
+  return row.image && !broken ? <img src={row.image} alt="" loading="lazy" onError={() => setBroken(true)} /> : <i aria-hidden="true">{initials(row)}</i>;
+};
+
 const Who = ({ row }) => (
   <div className="pp-who">
-    <i aria-hidden="true">{initials(row)}</i>
+    <Face key={`${row.userId} ${row.image}`} row={row} />
     <span><b>{title(row)}</b><small>{row.shopName ? under(row) || row.phone : row.name ? row.phone : 'No name yet'}</small></span>
     {row.blocked && !row.doing && <em className="pp-tag is-red">Blocked</em>}
   </div>

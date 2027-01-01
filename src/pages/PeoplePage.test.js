@@ -93,3 +93,13 @@ test('settings of the chosen shops are changed together, and it says which were 
   expect(screen.getByText('Missing: opening hours')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/admin/businesses/9?tab=settings');
 });
+
+test('a shop shows its photo, and its letters when the photo does not open', async () => {
+  api.fetchPeople.mockResolvedValue({ data: [{ ...businesses[0], image: 'https://x/logo.jpg' }] });
+  await open('business');
+  const photo = document.querySelector('.pp-who img');
+  expect(photo).toHaveAttribute('src', 'https://x/logo.jpg');
+  fireEvent.error(photo);
+  expect(document.querySelector('.pp-who img')).toBeNull();
+  expect(screen.getByText('S1')).toBeInTheDocument();
+});
